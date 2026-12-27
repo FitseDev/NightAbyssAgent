@@ -1,0 +1,417 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS · Personalization</title>
+<style>
+:root{color-scheme:dark;--bg:#050a10;--panel:rgba(9,21,32,.85);--line:rgba(255,126,35,.25);--acc:#ff9d43;--acc2:#ff741c;--ice:#ffe8d2;--mut:#ac7e5e;--ok:#6affc0;--bad:#ff6684;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(129,55,12,.25),transparent 60%),var(--bg);color:var(--ice);font:14px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;font:11px var(--mono);letter-spacing:.14em;color:var(--mut)}header b{color:var(--acc);letter-spacing:.28em}header a{color:var(--mut);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 12px}
+.sw{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap;text-transform:none;letter-spacing:0}
+nav{display:flex;gap:4px;padding:10px 16px 0}nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:8px 14px;font:12px var(--mono);letter-spacing:.12em;cursor:pointer}nav button.on{color:var(--acc);border-color:var(--acc)}
+main{flex:1;min-height:0;overflow:auto;padding:14px 16px 24px}
+button,select,input,textarea{background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--acc)}button.pri{border-color:var(--acc);color:var(--acc)}button.dng{border-color:var(--bad);color:var(--bad)}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:260px 1fr;gap:12px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.doc{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}.doc:hover,.doc.on{border-color:var(--line);background:rgba(255,126,35,.08)}.doc small{color:var(--mut);font-family:var(--mono)}
+textarea#ed{width:100%;min-height:50vh;font:13px/1.5 var(--mono);resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.mut{color:var(--mut);font-size:12px}.bad{color:var(--bad)}.ok{color:var(--ok)}
+pre{white-space:pre-wrap;word-break:break-word;font:12px var(--mono);margin:6px 0;max-height:36vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th{font:10px var(--mono);letter-spacing:.12em;color:var(--mut);text-align:left;padding:6px}td{padding:6px;border-top:1px solid var(--line);vertical-align:top}td.c{max-width:44ch;word-break:break-word}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 8px;font:10px var(--mono);color:var(--mut);margin-right:4px}.tag.w{color:var(--acc);border-color:var(--acc)}
+dialog{background:#0a1620;color:var(--ice);border:1px solid var(--acc2);border-radius:14px;max-width:560px}dialog::backdrop{background:#000a}
+#prev{padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-height:50vh;overflow:auto}
+</style><style id="jarvis-ui-upgrade">
+/* JARVIS UI Upgrade — additive styles only; existing controls and APIs remain intact. */
+:root {
+  color-scheme: dark;
+  --bg: #060b12;
+  --panel: rgba(12, 23, 36, .92);
+  --panel-soft: rgba(16, 30, 45, .72);
+  --line: rgba(133, 164, 192, .17);
+  --line-hot: rgba(255, 157, 67, .45);
+  --hot: rgba(255, 157, 67, .7);
+  --acc: #ffb36c;
+  --acc2: #ff873b;
+  --ice: #eaf2fa;
+  --muted: #8798aa;
+  --mut: #8798aa;
+  --ok: #72f2c0;
+  --bad: #ff738b;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* { scrollbar-color: #324458 #0a121c; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 139, 57, .09), transparent 35%),
+    radial-gradient(ellipse at 90% 10%, rgba(43, 133, 198, .08), transparent 36%),
+    var(--bg) !important;
+  color: var(--ice) !important;
+}
+body::before { opacity: .035 !important; }
+header {
+  position: relative;
+  z-index: 8;
+  flex-shrink: 0;
+  min-height: 68px;
+  gap: 14px !important;
+  padding: 12px clamp(14px, 2.2vw, 30px) !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: rgba(5, 11, 18, .88);
+  backdrop-filter: blur(18px);
+}
+header h1 { color: #f5f8fc; font-size: 13px; letter-spacing: .22em; }
+header .sub { color: var(--muted); }
+.mark {
+  width: 38px !important; height: 38px !important; border-radius: 12px !important;
+  border-color: var(--line-hot) !important; background: rgba(255, 153, 76, .08);
+  box-shadow: inset 0 0 18px rgba(255, 153, 76, .04);
+}
+.tabs {
+  gap: 4px !important; margin: 0 auto !important;
+  padding: 4px !important; border-radius: 14px !important;
+  border: 1px solid var(--line) !important; background: rgba(10, 19, 30, .72);
+}
+.tabs button, .tabs a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 7px 14px !important; border-radius: 10px !important;
+  color: var(--muted) !important; font: 10px var(--mono) !important;
+  letter-spacing: .12em !important; text-decoration: none; white-space: nowrap;
+  background: transparent; border: 1px solid transparent;
+}
+.tabs button:hover, .tabs a:hover { color: var(--ice) !important; background: rgba(255,255,255,.04); }
+.tabs button.on, .tabs a.on {
+  color: var(--acc) !important; background: rgba(255, 157, 67, .11) !important;
+  border-color: rgba(255, 157, 67, .18) !important;
+}
+.badge {
+  background: rgba(13, 26, 40, .85) !important; border-color: var(--line) !important;
+  color: var(--muted) !important; letter-spacing: .04em !important;
+  padding: 5px 10px !important; white-space: nowrap;
+}
+.badge.w { color: var(--acc) !important; border-color: var(--line-hot) !important; }
+button, select, input, textarea {
+  color: var(--ice); border-color: var(--line); background-color: rgba(13, 26, 40, .88);
+}
+button { transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+button:hover { border-color: var(--line-hot) !important; background-color: rgba(255, 157, 67, .07); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid rgba(114, 242, 192, .75); outline-offset: 2px; }
+
+/* TEXT WORKSPACE / DASHBOARD */
+#pages { min-height: 0; overflow: auto !important; scroll-snap-type: none !important; }
+.page {
+  min-width: 0 !important; width: 100%; flex: 1 0 auto;
+  padding: 18px clamp(12px, 2vw, 28px) 12px !important;
+  gap: 12px;
+}
+.workspace-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 4px 2px 2px; min-height: 76px; flex-shrink: 0;
+}
+.workspace-head .eyebrow {
+  color: var(--acc); font: 10px var(--mono); letter-spacing: .18em;
+  margin-bottom: 5px; text-transform: uppercase;
+}
+.workspace-head h2 { margin: 0; color: #f2f6fb; font-size: clamp(20px, 2.2vw, 27px); font-weight: 620; letter-spacing: -.035em; }
+.workspace-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.workspace-metrics { display: flex; gap: 8px; align-items: stretch; }
+.workspace-metric {
+  min-width: 100px; padding: 9px 12px; border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(16, 30, 45, .78), rgba(8, 17, 27, .72));
+  border-radius: 12px;
+}
+.workspace-metric span { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; margin-bottom: 4px; }
+.workspace-metric b { display: block; color: var(--ok); font: 10px var(--mono); letter-spacing: .04em; }
+.workspace-metric b.warn { color: var(--acc); }
+.panel, #log {
+  border: 1px solid var(--line) !important; border-radius: 18px !important;
+  background: linear-gradient(160deg, rgba(13, 25, 39, .9), rgba(7, 15, 24, .95)) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.018);
+}
+#log {
+  flex: 1; min-height: 110px; overflow-y: auto !important;
+  padding: clamp(14px, 2vw, 24px) !important; scroll-behavior: smooth;
+}
+.msg {
+  max-width: min(850px, 89%) !important; padding: 13px 16px !important;
+  border: 1px solid var(--line) !important; border-radius: 15px !important;
+  margin: 0 0 12px !important; line-height: 1.65; overflow-wrap: anywhere;
+  background: rgba(17, 31, 46, .76);
+}
+.msg b { margin-bottom: 5px; color: var(--muted) !important; font-size: 9px !important; letter-spacing: .16em; }
+.msg.you {
+  margin-left: auto !important; text-align: left !important;
+  border-color: rgba(255, 179, 108, .23) !important;
+  background: linear-gradient(135deg, rgba(255, 157, 67, .12), rgba(24, 35, 46, .78));
+}
+.msg.you b { color: var(--acc) !important; }
+.msg.jarvis { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
+.msg.jarvis b { color: var(--ok) !important; }
+.msg.error { border-color: rgba(255, 115, 139, .38) !important; color: #ffc3ce; }
+.msg.note { max-width: 100% !important; background: rgba(4, 11, 18, .52); font-size: 12px; }
+#form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 9px !important; margin: 0 !important; padding: 9px;
+  border: 1px solid var(--line); border-radius: 17px;
+  background: rgba(9, 19, 30, .92); box-shadow: 0 8px 28px rgba(0,0,0,.15);
+  flex-shrink: 0;
+}
+#text { min-width: 0; width: 100%; background: transparent !important; border: 1px solid transparent !important; border-radius: 10px; padding: 12px 13px !important; }
+#text:focus { background: rgba(255,255,255,.025) !important; border-color: var(--line) !important; outline: none; }
+#text::placeholder { color: #637588; }
+#send { min-width: 84px; border-color: rgba(255, 157, 67, .42) !important; color: var(--acc) !important; background: rgba(255, 157, 67, .11) !important; }
+#mic2 { min-width: 68px; }
+#status { min-height: 22px; padding: 2px clamp(14px, 2.2vw, 30px) !important; color: var(--muted) !important; font: 10px var(--mono) !important; flex-shrink: 0; }
+.opts {
+  position: relative; z-index: 6; display: flex !important; flex-wrap: nowrap !important;
+  align-items: center; gap: 7px !important; height: 60px; max-height: 60px;
+  flex: 0 0 60px; overflow-x: auto; overflow-y: hidden;
+  padding: 8px clamp(12px, 2vw, 24px) !important;
+  border-top: 1px solid var(--line) !important; background: rgba(5, 11, 18, .96);
+  backdrop-filter: blur(16px); scrollbar-width: thin;
+}
+.opts::before { content: "CONTROL DECK"; color: var(--muted); font: 9px var(--mono); letter-spacing: .14em; padding-right: 7px; border-right: 1px solid var(--line); white-space: nowrap; }
+.opts label { display: inline-flex !important; flex: 0 0 auto; gap: 6px !important; white-space: nowrap; color: var(--muted); font: 10px var(--mono) !important; }
+.opts input[type=checkbox] { accent-color: var(--acc2); }
+.opts button, .opts a { flex: 0 0 auto; white-space: nowrap; font: 10px var(--mono) !important; letter-spacing: .01em; padding: 7px 10px !important; border-radius: 9px !important; }
+.opts a { align-self: center; border: 1px solid var(--line); padding: 7px 10px !important; border-radius: 9px; text-decoration: none; }
+.opts span { display: none; }
+
+/* Transcript + preview become proper inspector drawers, not tiny floating cards. */
+.dock { z-index: 20 !important; width: auto; }
+.dock .chip {
+  border: 1px solid var(--line-hot) !important; background: rgba(10, 21, 33, .97) !important;
+  color: var(--acc) !important; border-radius: 12px !important; padding: 10px 13px !important;
+  min-height: 40px; box-shadow: 0 10px 28px rgba(0,0,0,.2); font: 10px var(--mono) !important;
+}
+.dock .chip span { color: var(--ok); margin-left: 6px; }
+.dock.r { right: 14px !important; bottom: 76px !important; width: min(360px, 32vw); }
+.dock.r:not(.min) {
+  top: 82px; bottom: 76px !important; display: flex; flex-direction: column;
+  width: clamp(290px, 29vw, 390px); padding: 10px; gap: 7px;
+  border: 1px solid var(--line); border-radius: 18px;
+  background: rgba(6, 13, 22, .97); box-shadow: 0 24px 70px rgba(0,0,0,.42);
+  backdrop-filter: blur(20px);
+}
+.dock.r:not(.min) .chip { width: 100%; text-align: left; flex: 0 0 auto; }
+.dock.r:not(.min) .dbody {
+  flex: 1; min-height: 0; max-height: none !important; margin: 0 !important;
+  overflow: auto; padding: 14px !important; border-radius: 12px !important;
+  background: rgba(10, 21, 33, .72) !important; border-color: var(--line) !important;
+}
+.dock.l { left: 14px !important; bottom: 76px !important; width: min(320px, 27vw); }
+.dock.l:not(.min) {
+  top: 46%; bottom: 76px !important; display: flex; flex-direction: column;
+  width: clamp(250px, 25vw, 330px); padding: 10px; gap: 7px;
+  border: 1px solid var(--line); border-radius: 18px; background: rgba(6, 13, 22, .97);
+  box-shadow: 0 24px 70px rgba(0,0,0,.4); backdrop-filter: blur(20px);
+}
+.dock.l:not(.min) .chip { width: 100%; text-align: left; flex: 0 0 auto; }
+.dock.l:not(.min) .dbody { flex: 1; min-height: 0; max-height: none !important; overflow: auto; margin: 0 !important; }
+.dbody { border-color: var(--line) !important; background: rgba(10, 21, 33, .78) !important; line-height: 1.55; }
+.dbody .ph { color: var(--muted); font: 10px var(--mono); letter-spacing: .06em; }
+.dbody img { display: block; max-width: 100%; max-height: 58vh; object-fit: contain; margin: 6px auto 12px; }
+.dbody iframe { height: 100%; min-height: 300px; }
+.dbody pre { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(2,7,12,.45); line-height: 1.6; }
+body:has(#dp:not(.min)) #ptx { padding-right: calc(clamp(290px, 29vw, 390px) + 30px) !important; }
+body:has(#dt:not(.min)) #ptx { padding-left: calc(clamp(250px, 25vw, 330px) + 26px) !important; }
+
+/* PERSONALIZATION view: clearer section nav, editor and Markdown preview. */
+body:has(#t_docs) { overflow: hidden; }
+body:has(#t_docs) header { min-height: 64px; }
+body:has(#t_docs) header > b { color: var(--acc); }
+body:has(#t_docs) header a { text-decoration: none; color: var(--muted); border-color: var(--line); padding: 6px 12px; border-radius: 10px; }
+body:has(#t_docs) header a:hover { color: var(--acc); border-color: var(--line-hot); }
+body:has(#t_docs) nav#tabs {
+  flex: 0 0 auto; gap: 5px; padding: 10px clamp(12px, 2vw, 28px) 0 !important;
+  border-bottom: 1px solid var(--line); margin: 0 !important; background: rgba(6,12,20,.35);
+}
+body:has(#t_docs) nav#tabs button { border: 1px solid transparent; border-radius: 10px 10px 0 0; padding: 10px 14px !important; color: var(--muted); }
+body:has(#t_docs) nav#tabs button.on { color: var(--acc); border-color: var(--line); border-bottom-color: var(--bg); background: rgba(255,157,67,.06); }
+body:has(#t_docs) main { padding: 20px clamp(12px, 2vw, 28px) 28px !important; }
+body:has(#t_docs) .card { border: 1px solid var(--line) !important; border-radius: 16px !important; background: linear-gradient(150deg, rgba(13,25,39,.9), rgba(7,15,24,.95)) !important; padding: 15px !important; }
+body:has(#t_docs) .grid { grid-template-columns: minmax(220px, 285px) minmax(0, 1fr) !important; gap: 16px !important; align-items: start; }
+body:has(#t_docs) #doclist { max-height: calc(100vh - 245px); overflow-y: auto; }
+body:has(#t_docs) .doc { align-items: center; padding: 10px 11px !important; border-radius: 10px !important; }
+body:has(#t_docs) .doc span { overflow-wrap: anywhere; }
+body:has(#t_docs) textarea#ed { min-height: 55vh; border-color: var(--line); border-radius: 12px; background: rgba(3,9,15,.7); padding: 16px; line-height: 1.65; }
+body:has(#t_docs) #prev { background: rgba(3,9,15,.55); border-color: var(--line); border-radius: 12px; padding: clamp(16px,2vw,28px) !important; line-height: 1.75; }
+body:has(#t_docs) #prev h1, body:has(#t_docs) #prev h2, body:has(#t_docs) #prev h3 { color: var(--acc); }
+body:has(#t_docs) #prev pre { max-height: none; padding: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 10px; }
+body:has(#t_docs) button.pri { background: rgba(255,157,67,.1); }
+
+/* Voice page shared navigation and state surfaces. */
+#stage { isolation: isolate; }
+#state { color: var(--muted) !important; }
+#hint { color: var(--muted) !important; }
+footer { gap: 9px !important; }
+footer button { min-height: 40px; padding: 9px 13px !important; border-radius: 11px !important; }
+#banner { border-radius: 12px; border-color: rgba(255,115,139,.35) !important; }
+#pv { border-color: var(--line) !important; background: rgba(6,13,22,.97) !important; border-radius: 14px !important; }
+
+@media (max-width: 1050px) {
+  .workspace-metric { min-width: 84px; padding: 8px 9px; }
+  .workspace-metric span { font-size: 8px; }
+  .workspace-metric b { font-size: 9px; }
+  .opts::before { content: "TOOLS"; }
+}
+@media (max-width: 760px) {
+  header { gap: 8px !important; padding: 9px 12px !important; }
+  .tabs { margin: 0 0 0 auto !important; }
+  .tabs button, .tabs a { min-height: 31px; padding: 6px 9px !important; font-size: 9px !important; }
+  #model { display: none; }
+  .workspace-head { min-height: 0; align-items: flex-start; padding: 4px 0; }
+  .workspace-head p { max-width: 40ch; }
+  .workspace-metrics { display: none; }
+  .page { padding: 10px 10px 9px !important; }
+  #log { padding: 12px !important; border-radius: 14px !important; }
+  .msg { max-width: 96% !important; padding: 10px 12px !important; }
+  #form { grid-template-columns: minmax(0,1fr) auto auto; padding: 6px; gap: 5px !important; }
+  #text { padding: 10px 8px !important; font-size: 14px; }
+  #send { min-width: 58px; padding: 8px 9px !important; }
+  #mic2 { min-width: 48px; padding: 8px !important; }
+  .opts { height: 54px; flex-basis: 54px; max-height: 54px; gap: 5px !important; padding: 6px 10px !important; }
+  .opts::before { display: none; }
+  .opts button, .opts a { padding: 6px 8px !important; }
+  body:has(#dp:not(.min)) #ptx, body:has(#dt:not(.min)) #ptx { padding-left: 10px !important; padding-right: 10px !important; }
+  .dock.r:not(.min), .dock.l:not(.min) {
+    top: auto !important; left: 10px !important; right: 10px !important; bottom: 68px !important;
+    width: auto !important; height: min(54vh, 470px); z-index: 40 !important;
+  }
+  .dock.l:not(.min) { height: min(38vh, 320px); }
+  body:has(#t_docs) main { padding: 12px !important; }
+  body:has(#t_docs) .grid { grid-template-columns: 1fr !important; }
+  body:has(#t_docs) #doclist { max-height: 200px; }
+  body:has(#t_docs) textarea#ed { min-height: 44vh; }
+  body:has(#t_docs) nav#tabs { overflow-x: auto; }
+  body:has(#t_docs) table { display: block; overflow-x: auto; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+}
+
+</style>
+<style id="jarvis-minimal">
+:root{--line:rgba(255,255,255,.09);--muted:#7d8794;--mut:#7d8794;--ice:#e7edf5}
+body{background:#070a0f!important}
+body::before{display:none!important}
+header{min-height:52px!important;padding:0 20px!important;background:transparent!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important;font-size:10px!important;letter-spacing:.14em}
+header b{color:var(--acc)!important;letter-spacing:.22em!important}
+header a{border:0!important;border-radius:0!important;padding:4px 8px!important;color:var(--muted)!important;background:none!important}
+header a:hover{color:var(--ice)!important}
+header .sw{gap:12px!important}
+.mark{border:0!important;background:none!important;box-shadow:none!important;width:auto!important;height:auto!important}
+nav#tabs{gap:2px!important;margin:10px 0 0!important;padding:0 20px!important;min-height:40px;align-items:center;border-bottom:1px solid var(--line)}
+#tabs button,#tabs a{min-height:0!important;padding:6px 10px!important;border:0!important;border-radius:6px!important;background:none!important;color:var(--muted)!important;font:10px var(--mono)!important;letter-spacing:.1em!important;white-space:nowrap!important}
+#tabs button.on{background:#161b22!important;color:var(--acc)!important}
+#tabs button:hover{background:#11161d!important;color:var(--ice)!important}
+main{padding:18px clamp(14px,3vw,32px) 32px!important}
+.card{border:1px solid var(--line)!important;border-radius:9px!important;background:#0c1117!important;box-shadow:none!important;padding:14px!important}
+button,select,input,textarea{background:#0f141b!important;border:1px solid var(--line)!important;border-radius:7px!important;box-shadow:none!important}
+button:hover,select:hover{border-color:#2a323d!important}
+.card button{background:none!important;border:1px solid transparent!important;color:var(--muted)!important;padding:5px 8px!important}
+.card button:hover{background:#161b22!important;color:var(--ice)!important;border-color:transparent!important}
+.card button.pri{border-color:#3a2a1c!important;color:var(--acc)!important;background:none!important}
+.card button.dng{background:none!important;border-color:transparent!important;color:var(--bad)!important}
+input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;width:14px!important;height:14px!important;padding:0!important;margin:0 2px 0 0!important;border:1px solid #3a424e!important;border-radius:3px!important;background:#0f141b!important;cursor:pointer;flex:0 0 auto}
+input[type=checkbox]:checked{background:var(--acc)!important;border-color:var(--acc)!important}
+header .sw label{display:inline-flex;align-items:center;gap:5px}
+main button:not(.pri):not(.dng){border-color:transparent!important;background:none!important;color:var(--muted)!important}
+main button:not(.pri):not(.dng):hover{background:#161b22!important;color:var(--ice)!important;border-color:transparent!important}
+.doc{border-radius:7px!important;border:0!important}
+.doc:hover,.doc.on{background:#161b22!important;border:0!important}
+nav#tabs{overflow-x:auto}
+@media(max-width:800px){
+ header{min-height:0!important;padding:10px 14px!important}
+ nav#tabs{margin:0!important;padding:0 14px!important;width:100%;overflow-x:auto}
+ main{padding:12px!important}
+ body:has(#t_docs) #doclist{max-height:none!important}
+}
+</style>
+</head><body>
+<header><b>PERSONALIZATION</b><a href="/">VOICE</a><a href="/text">TEXT</a>
+<span class="sw"><label><input type="checkbox" id="fuse"> use personalization</label><label><input type="checkbox" id="fcap"> save new memories</label>
+<label>context <select id="flev"></select></label></span></header>
+<nav id="tabs"><button data-t="docs" class="on">DOCUMENTS</button><button data-t="mem">MEMORIES</button><button data-t="ctx">CONTEXT USED</button><button data-t="data">IMPORT / EXPORT</button></nav>
+<main>
+<section id="t_docs"><div class="mut">Private Markdown files, saved outside your project and outside Git. <span id="dir"></span></div>
+ <div class="grid"><div class="card" id="doclist"></div><div>
+  <div class="row"><b id="dname">Select a document</b><span class="mut" id="dver"></span><button id="bprev">Preview</button><button id="brel">Reload from disk</button><button id="brev">Revisions…</button><button class="pri" id="bsave">Save</button></div>
+  <div id="dwarn" class="bad"></div><div id="dchg" class="card" hidden>The file changed on disk while you were editing. <button id="dload">Load disk version</button> <button id="dkeep">Keep editing</button></div>
+  <textarea id="ed" spellcheck="false" hidden></textarea><div id="prev" hidden></div></div></div></section>
+<section id="t_mem" hidden>
+ <div class="row"><input id="mq" placeholder="search memories"><select id="mcat"><option value="">all categories</option></select><select id="mst"><option>active</option><option>superseded</option><option>expired</option><option>deleted</option><option>all</option></select><span class="mut" id="mstat"></span></div>
+ <div class="card"><div class="row"><input id="n_txt" style="flex:1;min-width:220px" placeholder="Add a memory (a durable fact or preference)"><select id="n_cat"></select><input id="n_proj" placeholder="project (optional)" size="14"><label><input type="checkbox" id="n_cloud" checked> allow cloud</label><label><input type="checkbox" id="n_glob"> always apply</label><button class="pri" id="n_add">Add</button></div><div class="mut" id="n_msg"></div></div>
+ <div class="card"><table><thead><tr><th>ID</th><th>CATEGORY</th><th>STATUS</th><th>CLOUD</th><th>MEMORY</th><th></th></tr></thead><tbody id="mbody"></tbody></table></div></section>
+<section id="t_ctx" hidden><div class="card"><b>Personal context sent with the last request</b><div id="ctxbox" class="mut">No request yet.</div></div><div class="card"><b>Recent requests (metadata only)</b><pre id="auditbox"></pre></div></section>
+<section id="t_data" hidden>
+ <div class="card"><b>Backup / export</b><div class="mut">Memories and documents as one JSON file. It is private data and not encrypted.</div><div class="row"><button id="bexp" class="pri">Download export</button></div></div>
+ <div class="card"><b>Restore / import</b><div class="mut">Preview first. Replaced documents are kept as revisions; imported memories are marked imported and unreviewed.</div><div class="row"><input type="file" id="fimp" accept=".json"></div><pre id="impprev"></pre><div class="row"><button id="bimp" class="pri" hidden>Apply import</button></div></div>
+ <div class="card"><b>Import your master context (text / markdown)</b><div class="mut">Stored privately as MASTER_CONTEXT.md and split into reviewable, historical memories. Sensitive-looking sections are not sent to the cloud. Never sent as one block.</div><div class="row"><input type="file" id="fmas" accept=".txt,.md"></div><div id="masprev"></div><div class="row"><button id="bmas" class="pri" hidden>Import these items</button></div></div></section>
+</main>
+<dialog id="dlg"><div id="dlgt"></div><pre id="dlgd"></pre><div class="row" id="dlgb"></div></dialog>
+<script>
+const TOKEN="__TOKEN__",H={"Content-Type":"application/json","X-Jarvis-Token":TOKEN},$=i=>document.getElementById(i);
+const get=p=>fetch(p,{headers:H}).then(r=>r.json());
+const post=(p,b)=>fetch(p,{method:"POST",headers:H,body:JSON.stringify(b)}).then(async r=>({s:r.status,b:await r.json()}));
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}   // textContent only: stored text is untrusted
+let cur=null,dirty=false,flags={};
+// ---------- tabs + flags ----------
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of $("tabs").children)b.classList.toggle("on",b===e.target);for(const s of document.querySelectorAll("main section"))s.hidden=s.id!=="t_"+t;({docs:loadDocs,mem:loadMem,ctx:loadCtx}[t]||(()=>{}))()};
+function setFlags(f){flags=f;$("fuse").checked=f.use;$("fcap").checked=f.capture;const s=$("flev");if(!s.options.length)f.levels.forEach(l=>s.add(new Option(l,l)));s.value=f.level}
+$("fuse").onchange=async()=>setFlags((await post("/api/personal/flags",{use:$("fuse").checked?"on":"off"})).b.flags);
+$("fcap").onchange=async()=>setFlags((await post("/api/personal/flags",{capture:$("fcap").checked?"on":"off"})).b.flags);
+$("flev").onchange=async()=>setFlags((await post("/api/personal/flags",{level:$("flev").value})).b.flags);
+// ---------- documents ----------
+function md(t){const d=document.createElement("div");let code=null;for(const ln of t.replace(/<!--[\s\S]*?-->/g,"").split("\n")){if(ln.startsWith("```")){if(code){d.appendChild(code);code=null}else code=document.createElement("pre");continue}
+ if(code){code.textContent+=ln+"\n";continue}const e=document.createElement("div"),h=ln.match(/^(#{1,6})\s+(.*)/);let s=ln;if(h){e.style.cssText="font-weight:700;color:var(--acc);margin-top:8px;font-size:"+(19-h[1].length*1.6)+"px";s=h[2]}else if(/^\s*[-*]\s+/.test(ln)){s="• "+ln.replace(/^\s*[-*]\s+/,"");e.style.marginLeft="12px"}
+ s.split(/\*\*(.+?)\*\*/).forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement("b");b.textContent=x;e.appendChild(b)}else e.appendChild(document.createTextNode(x))});d.appendChild(e)}if(code)d.appendChild(code);return d}
+async function loadDocs(){const r=await get("/api/personal/docs");setFlags(r.flags);$("dir").textContent="("+r.dir+")";const box=$("doclist");box.replaceChildren();
+ for(const d of r.docs){const row=el("div",null,"doc"+(cur&&cur.name===d.name?" on":""));row.append(el("span",d.name),el("small",d.exists?(d.valid?d.size+" B":"INVALID"):"not created"));if(!d.valid)row.style.color="var(--bad)";row.onclick=()=>openDoc(d.name);box.appendChild(row)}}
+async function openDoc(name,force){if(dirty&&!force&&!confirm("Discard your unsaved edits?"))return;const r=await get("/api/personal/doc?name="+encodeURIComponent(name));cur={name,version:r.version};dirty=false;
+ $("dname").textContent=name;$("dver").textContent="version "+((r.version||"").slice(0,10)||"-");$("ed").hidden=false;$("ed").value=r.content||"";$("prev").hidden=true;$("dchg").hidden=true;
+ $("dwarn").textContent=r.error?("⚠ "+r.error+(r.fallback?" — a "+r.fallback+" fallback is used in prompts; your file is untouched until you save.":"")):"";loadDocs()}
+$("ed").oninput=()=>dirty=true;$("brel").onclick=()=>cur&&openDoc(cur.name);$("bprev").onclick=()=>{const p=$("prev");p.hidden=!p.hidden;$("ed").hidden=!p.hidden;if(!p.hidden)p.replaceChildren(md($("ed").value))};
+$("bsave").onclick=()=>save(false);
+async function save(overwrite){if(!cur)return;const r=await post("/api/personal/save",{name:cur.name,content:$("ed").value,base_version:cur.version,overwrite});
+ if(r.s===200){cur.version=r.b.version;dirty=false;$("dver").textContent="saved · version "+r.b.version.slice(0,10);$("dwarn").textContent="";return}
+ if(r.s===409){dlg("Conflict: the file changed since you opened it",r.b.diff||"(no textual difference)",[["Load disk version",()=>openDoc(cur.name,true)],["Overwrite with mine (theirs kept as a revision)",()=>save(true),"dng"],["Cancel"]]);return}
+ $("dwarn").textContent="Not saved: "+(r.b.error||"error")}
+function dlg(title,detail,btns){$("dlgt").textContent=title;$("dlgd").textContent=detail;const b=$("dlgb");b.replaceChildren();for(const[t,f,c]of btns){const x=el("button",t,c);x.onclick=()=>{$("dlg").close();f&&f()};b.appendChild(x)}$("dlg").showModal()}
+$("brev").onclick=async()=>{if(!cur)return;const r=(await get("/api/personal/revisions?name="+encodeURIComponent(cur.name))).revisions;if(!r.length){dlg("No revisions yet","Every save keeps the previous version here.",[["OK"]]);return}
+ dlg("Restore a revision of "+cur.name,r.map((x,i)=>(i+1)+". "+x).join("\n"),[["Restore newest",async()=>{await post("/api/personal/restore",{name:cur.name,revision:r[0]});openDoc(cur.name,true)}],["Close"]])};
+window.addEventListener("focus",async()=>{if(!cur||$("t_docs").hidden)return;const r=await get("/api/personal/doc?name="+encodeURIComponent(cur.name));if(r.version&&r.version!==cur.version){if(dirty)$("dchg").hidden=false;else openDoc(cur.name,true)}});
+$("dload").onclick=()=>openDoc(cur.name,true);$("dkeep").onclick=()=>$("dchg").hidden=true;
+// ---------- memories ----------
+async function loadMem(){const q=new URLSearchParams({state:$("mst").value,q:$("mq").value,category:$("mcat").value});const r=await get("/api/memories?"+q);setFlags(r.flags);
+ for(const id of["mcat","n_cat"]){const s=$(id);if(s.options.length<=1)r.categories.forEach(c=>s.add(new Option(c,c)))}
+ $("mstat").textContent=Object.entries(r.stats).map(([k,v])=>v+" "+k).join(" · ");const tb=$("mbody");tb.replaceChildren();
+ for(const m of r.memories){const tr=document.createElement("tr");tr.append(el("td","#"+m.id),el("td",m.category));const st=el("td");st.append(el("span",m.label,"tag"+(m.confirmation==="confirmed"?"":" w")));if(m.review_at&&m.review_at<new Date().toISOString())st.append(el("span","stale?","tag w"));tr.append(st);
+  const cl=el("td");if(m.state==="active"){const c=document.createElement("input");c.type="checkbox";c.checked=!!m.cloud_ok;c.title="may be sent to the cloud model";c.onchange=async()=>{await post("/api/memories",{op:"edit",id:m.id,cloud_ok:c.checked});loadMem()};cl.append(c)}else cl.textContent="-";tr.append(cl);
+  tr.append(el("td",m.content||"(content wiped)","c"));const act=el("td");
+  if(m.state==="active"){if(m.confirmation!=="confirmed")act.append(btn("Confirm",()=>mop({op:"confirm",id:m.id})));act.append(btn("Edit",()=>editMem(m)),btn("Replace",()=>replMem(m)),btn("Delete",()=>delMem(m),"dng"))}tr.append(act);tb.appendChild(tr)}}
+const btn=(t,f,c)=>{const b=el("button",t,c);b.style.margin="0 2px";b.onclick=f;return b};
+async function mop(b){const r=await post("/api/memories",b);if(!r.b.ok)alert(r.b.message||r.b.error);loadMem()}
+function editMem(m){const t=prompt("Edit memory #"+m.id+" (your edit counts as confirmation):",m.content);if(t!=null&&t!==m.content)mop({op:"edit",id:m.id,content:t})}
+function replMem(m){const t=prompt("What is true now? This replaces #"+m.id+" (the old value is kept as superseded):");if(t)mop({op:"supersede",id:m.id,content:t})}
+function delMem(m){dlg("Delete memory #"+m.id+"?","This wipes its content. Past chats may still mention it; tick below via the second button to also remove matching chat history.",[["Delete",()=>mop({op:"delete",id:m.id}),"dng"],["Delete + remove matching chat history",()=>mop({op:"delete",id:m.id,purge_history:true}),"dng"],["Cancel"]])}
+$("mq").oninput=loadMem;$("mcat").onchange=loadMem;$("mst").onchange=loadMem;
+$("n_add").onclick=async()=>{const r=await post("/api/memories",{op:"add",content:$("n_txt").value,category:$("n_cat").value,project:$("n_proj").value,cloud_ok:$("n_cloud").checked,scope:$("n_glob").checked?"global":"topic"});$("n_msg").textContent=r.b.message||r.b.error;$("n_msg").className=r.b.ok?"ok":"bad";if(r.b.ok){$("n_txt").value="";loadMem()}};
+// ---------- context used ----------
+async function loadCtx(){const r=await get("/api/context"),t=r.last,b=$("ctxbox");b.replaceChildren();setFlags(r.flags);
+ if(!t||!t.level){b.textContent="No request yet this session.";}else{b.append(el("div","level "+t.level+" · personalized "+t.personalized+" · project "+(t.project||"-")+" · earlier-session history "+(t.continuity?"included":"not included")+" · "+(t.withheld_cloud||0)+" cloud-ineligible item(s) never considered"));
+  b.append(el("div","Only the selected context below was sent to the cloud model with this request, together with your message.","mut"));
+  for(const d of t.docs)b.append(el("div","📄 "+d.name+" · v"+d.version+" · "+(d.sections==="all"?"full":"sections: "+d.sections.join(", "))));
+  for(const i of t.items)b.append(el("div","🧠 #"+i.id+" "+i.category+" ("+i.label+") — matched: "+i.why+" — "+i.content.slice(0,90)));
+  if(!t.items.length)b.append(el("div","No personal memories were selected for the last request.","mut"));for(const w of t.warnings)b.append(el("div","⚠ "+w,"bad"))}
+ const a=await get("/api/audit?n=10");$("auditbox").textContent=a.requests.map(x=>x.ts.slice(5,16)+" "+x.model+" memories="+x.memory_ids+" tools="+x.tools).join("\n")||"(none yet)"}
+// ---------- export / import ----------
+$("bexp").onclick=async()=>{const r=await post("/api/personal/export",{});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r.b,null,1)],{type:"application/json"}));a.download="jarvis-"+new Date().toISOString().slice(0,10)+".jarvis-export.json";a.click()};
+let impData=null,masText=null;
+$("fimp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{impData=JSON.parse(await f.text())}catch{$("impprev").textContent="Not a valid JSON file.";return}
+ const r=await post("/api/personal/import",{mode:"preview",data:impData});$("impprev").textContent=JSON.stringify({memories:r.b.memories&&r.b.memories.counts,documents:(r.b.documents||[]).map(d=>d.name+": "+d.status)},null,1);$("bimp").hidden=!r.b.ok};
+$("bimp").onclick=async()=>{const r=await post("/api/personal/import",{mode:"apply",data:impData});$("impprev").textContent="Imported. "+JSON.stringify(r.b.memories&&r.b.memories.counts);$("bimp").hidden=true};
+$("fmas").onchange=async e=>{const f=e.target.files[0];if(!f)return;masText=await f.text();const r=await post("/api/personal/master",{mode:"preview",text:masText});const box=$("masprev");box.replaceChildren();
+ if(!r.b.ok){box.textContent=r.b.error;return}box.append(el("div",JSON.stringify(r.b.counts)+" — nothing is stored until you apply.","mut"));const t=document.createElement("table");t.innerHTML="";const hd=document.createElement("tr");["SECTION","CATEGORY","CLOUD","STATUS"].forEach(x=>hd.append(el("th",x)));t.append(hd);
+ for(const i of r.b.items){const tr=document.createElement("tr");tr.append(el("td",i.title.slice(0,60)),el("td",i.category+(i.scope==="global"?" (global)":"")),el("td",i.cloud_ok?"yes":"no"),el("td",i.status.slice(0,46)));t.append(tr)}box.append(t);$("bmas").hidden=!(r.b.counts.new>0)};
+$("bmas").onclick=async()=>{const r=await post("/api/personal/master",{mode:"apply",text:masText});$("masprev").textContent=r.b.ok?"Imported "+r.b.added+" memories as imported / unreviewed. Review them under MEMORIES.":r.b.error;$("bmas").hidden=true};
+loadDocs();
+</script></body></html>

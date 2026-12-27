@@ -1,0 +1,1022 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS · Voice</title>
+<style>
+:root{color-scheme:dark;--bg:#04080d;--acc:#ff9d43;--acc2:#ff741c;--ice:#ffe8d2;--mut:#ac7e5e;--ok:#6affc0;--bad:#ff6684;--line:rgba(255,126,35,.25);--mono:ui-monospace,Consolas,monospace;--lvl:0;--o:0;--fs:min(52vh,82vw,480px);--rc:var(--acc)}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 40%,rgba(140,60,12,.3),transparent 62%),var(--bg);color:var(--ice);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;font:11px var(--mono);letter-spacing:.16em;color:var(--mut)}header b{color:var(--acc);letter-spacing:.3em}
+.tabs{margin:0 auto;display:flex;border:1px solid var(--line);border-radius:99px;padding:3px}.tabs a{color:var(--mut);text-decoration:none;padding:5px 16px;border-radius:99px}.tabs a.on{background:rgba(255,126,35,.16);color:var(--acc)}
+.badge{border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+#banner{margin:0 16px;padding:8px 14px;border:1px solid var(--bad);border-radius:12px;color:var(--bad);font-size:14px;background:rgba(255,102,132,.08)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 16px}
+.orb{position:relative;width:var(--fs);height:var(--fs);cursor:pointer;flex:none}
+.ring{position:absolute;border-radius:50%;border:1px solid var(--rc);opacity:.45;transition:border-color .3s}
+.r1{inset:-5%;transform:scale(calc(1 + var(--lvl)*.16))}.r2{inset:-13%;border-style:dashed;transform:scale(calc(1 + var(--lvl)*.1))}.r3{inset:-23%;opacity:.2;transform:scale(calc(1 + var(--lvl)*.06))}
+[data-s=thinking]{--rc:#78baff}[data-s=thinking] .r2{animation:spin 3s linear infinite}[data-s=listening]{--rc:var(--ok)}[data-s=speaking]{--rc:#ff8e4d}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* A fully CSS-built, audio-reactive JARVIS reactor: no static face image. */
+.core-visual{position:absolute;inset:4%;border-radius:50%;isolation:isolate;transform:scale(calc(1 + var(--lvl)*.025));transition:filter .35s;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--rc) 28%,transparent))}
+.core-halo{position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle, color-mix(in srgb,var(--rc) 16%,transparent) 0 25%,transparent 68%);filter:blur(9px);animation:halo-breathe 4.6s ease-in-out infinite}
+.core-shell{position:absolute;inset:13%;overflow:hidden;border:1px solid color-mix(in srgb,var(--rc) 75%,white 8%);border-radius:50%;background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.16),transparent 17%),radial-gradient(circle at 50% 52%,rgba(24,74,99,.36),transparent 49%),radial-gradient(circle at 50% 50%,#0b1825 0 34%,#050b12 72%);box-shadow:inset 0 0 28px rgba(0,0,0,.85),inset 0 0 42px color-mix(in srgb,var(--rc) 16%,transparent),0 0 30px color-mix(in srgb,var(--rc) 18%,transparent)}
+.core-shell:before{content:"";position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,color-mix(in srgb,var(--rc) 0%,transparent) 21%,var(--rc) 25%,transparent 31% 58%,color-mix(in srgb,var(--rc) 45%,transparent) 63%,transparent 70% 100%);opacity:.85;animation:spin 11s linear infinite;mask:radial-gradient(circle,transparent 62%,#000 63%)}
+.core-grid{position:absolute;inset:-28%;opacity:.3;background:linear-gradient(rgba(115,198,230,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(115,198,230,.13) 1px,transparent 1px);background-size:22px 22px;transform:perspective(220px) rotateX(13deg) rotateZ(-18deg);mask:radial-gradient(circle,black 0 37%,transparent 70%);animation:grid-drift 18s linear infinite}
+.core-scan{position:absolute;left:0;right:0;top:-35%;height:35%;background:linear-gradient(180deg,transparent, color-mix(in srgb,var(--rc) 25%,transparent),transparent);filter:blur(5px);animation:scan 5.5s ease-in-out infinite;opacity:.75}
+.core-orbit{position:absolute;inset:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--rc) 62%,transparent);border-radius:50%;opacity:.75}
+.core-orbit:after{content:"";position:absolute;width:7px;height:7px;left:13%;top:14%;border-radius:50%;background:#fff;box-shadow:0 0 7px 2px var(--rc),0 0 18px var(--rc)}
+.orbit-a{inset:7% -3%;transform:rotate(-31deg) scaleY(.64);animation:orbit-a 15s linear infinite}
+.orbit-b{inset:-3% 7%;transform:rotate(44deg) scaleY(.66);border-style:dashed;opacity:.42;animation:orbit-b 21s linear infinite}
+.orbit-c{inset:1%;border-style:dotted;opacity:.28;animation:spin 35s linear infinite}
+.core-center{position:absolute;inset:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:50%;background:radial-gradient(circle,rgba(8,23,35,.88),rgba(4,9,15,.6) 72%,transparent);text-shadow:0 0 16px color-mix(in srgb,var(--rc) 45%,transparent)}
+.core-mark{width:clamp(48px,10vw,76px);height:clamp(48px,10vw,76px);display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--rc) 72%,transparent);border-radius:50%;font:300 clamp(35px,7vw,52px)/1 Georgia,serif;color:#f4fbff;box-shadow:0 0 23px color-mix(in srgb,var(--rc) 18%,transparent),inset 0 0 19px color-mix(in srgb,var(--rc) 16%,transparent);animation:mark-breathe 4s ease-in-out infinite}
+.core-wordmark{margin-top:9px;font:11px var(--mono);font-weight:700;letter-spacing:.31em;color:#f2f8ff;padding-left:.31em}
+.core-caption{margin-top:4px;font:8px var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--rc) 75%,#d9e8f2);padding-left:.2em}
+.core-wave{height:23px;display:flex;align-items:center;justify-content:center;gap:3px;margin-top:12px}
+.core-wave i{width:2px;height:5px;border-radius:3px;background:var(--rc);box-shadow:0 0 6px var(--rc);opacity:.8;transform:scaleY(calc(1 + var(--lvl)*.6));transition:height .1s}
+.core-wave i:nth-child(2n){height:9px}.core-wave i:nth-child(3n){height:14px}.core-wave i:nth-child(4n){height:7px}
+[data-s=listening] .core-wave i,[data-s=speaking] .core-wave i{animation:wave-bounce .8s ease-in-out infinite alternate}
+.core-wave i:nth-child(2n){animation-delay:-.22s}.core-wave i:nth-child(3n){animation-delay:-.48s}.core-wave i:nth-child(4n){animation-delay:-.35s}
+[data-s=listening] .core-visual{filter:drop-shadow(0 0 36px rgba(106,255,192,.3))}
+[data-s=speaking] .core-visual{filter:drop-shadow(0 0 42px rgba(255,142,77,.35))}
+[data-s=thinking] .core-shell:before{animation-duration:3s}.orb:hover .core-visual{filter:brightness(1.12) drop-shadow(0 0 34px color-mix(in srgb,var(--rc) 30%,transparent))}
+@keyframes halo-breathe{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.06);opacity:1}}
+@keyframes grid-drift{from{transform:perspective(220px) rotateX(13deg) rotateZ(-18deg) translateY(0)}to{transform:perspective(220px) rotateX(13deg) rotateZ(-18deg) translateY(22px)}}
+@keyframes scan{0%,100%{transform:translateY(0);opacity:0}15%,75%{opacity:.8}55%{transform:translateY(360%);opacity:.35}}
+@keyframes orbit-a{from{transform:rotate(-31deg) scaleY(.64)}to{transform:rotate(329deg) scaleY(.64)}}
+@keyframes orbit-b{from{transform:rotate(44deg) scaleY(.66)}to{transform:rotate(-316deg) scaleY(.66)}}
+@keyframes mark-breathe{0%,100%{box-shadow:0 0 14px color-mix(in srgb,var(--rc) 12%,transparent),inset 0 0 12px color-mix(in srgb,var(--rc) 12%,transparent)}50%{box-shadow:0 0 27px color-mix(in srgb,var(--rc) 30%,transparent),inset 0 0 22px color-mix(in srgb,var(--rc) 24%,transparent)}}
+@keyframes wave-bounce{from{height:4px;opacity:.55}to{height:19px;opacity:1}}
+@media(prefers-reduced-motion:reduce){.core-halo,.core-shell:before,.core-grid,.core-scan,.core-orbit,.core-mark,[data-s] .core-wave i,.r2{animation-duration:20s!important}}
+#state{font:12px var(--mono);letter-spacing:.24em;color:var(--acc)}[data-s=listening] #state{color:var(--ok)}
+#sub{width:min(760px,100%);text-align:center;min-height:5.6em}#you{color:var(--mut);font-style:italic;min-height:1.5em;margin:0}#jv{font-size:clamp(17px,2.4vw,22px);margin:6px 0 0}.w{opacity:.3;transition:opacity .15s}.w.on{opacity:1}
+#hint{font:12px var(--mono);color:var(--mut);min-height:1.2em}
+.bars{display:flex;gap:3px;height:26px;align-items:center}.bars i{width:3px;height:3px;background:var(--rc);border-radius:2px;opacity:.8;transition:height .07s}
+footer{display:flex;gap:12px;align-items:center;justify-content:center;padding:6px 16px 18px;flex-wrap:wrap}
+button{background:rgba(9,21,32,.8);color:var(--ice);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font:12px var(--mono);letter-spacing:.1em;cursor:pointer}button:hover{border-color:var(--acc)}button.on{border-color:var(--ok);color:var(--ok)}
+#mic{width:68px;height:68px;padding:0;border-color:var(--acc);color:var(--acc);font-size:11px}[data-s=listening]~footer #mic,#mic.live{border-color:var(--ok);color:var(--ok);box-shadow:0 0 24px rgba(106,255,192,.35)}
+#pv{position:fixed;right:14px;bottom:96px;max-width:200px;border:1px solid var(--line);border-radius:12px;background:rgba(7,14,22,.94);padding:8px;font:11px var(--mono)}#pv a{color:var(--acc);text-decoration:none;display:block}#pv img{width:100%;border-radius:8px;margin-bottom:6px}
+dialog{background:#0a1620;color:var(--ice);border:1px solid var(--acc2);border-radius:14px;max-width:560px}dialog::backdrop{background:#000a}dialog pre{white-space:pre-wrap;word-break:break-word;font:12px var(--mono);margin:8px 0 0}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+/* Voice response Markdown: readable on screen; formatting syntax is never sent to TTS. */
+.voice-md{width:100%;max-height:min(34vh,390px);overflow:auto;text-align:left;padding:10px 12px;border:1px solid rgba(85,200,255,.13);border-radius:14px;background:rgba(4,15,27,.34);overflow-wrap:anywhere;user-select:text;}
+.voice-md p{margin:7px 0;line-height:1.6}.voice-md h1,.voice-md h2,.voice-md h3,.voice-md h4,.voice-md h5,.voice-md h6{color:#d9f1ff;line-height:1.3;margin:13px 0 6px;letter-spacing:.01em}.voice-md h1{font-size:1.35em}.voice-md h2{font-size:1.22em}.voice-md h3{font-size:1.1em}.voice-md hr{border:0;border-top:1px solid rgba(85,200,255,.22);margin:12px 0}.voice-md ul,.voice-md ol{padding-left:1.5em;margin:7px 0}.voice-md li{padding:2px 0}.voice-md blockquote{margin:8px 0;padding:7px 12px;border-left:3px solid #37c7ff;background:rgba(55,199,255,.06);color:#c3d8e9;border-radius:0 8px 8px 0}.voice-md strong{color:#eaf8ff;font-weight:700}.voice-md em{color:#c7e8fa}.voice-md code{font: .88em ui-monospace,Consolas,monospace;color:#9be8d1;background:rgba(70,190,160,.09);padding:2px 5px;border-radius:5px}.voice-md pre{white-space:pre;overflow:auto;padding:12px;border:1px solid rgba(85,200,255,.2);border-radius:10px;background:#06101b;color:#c3e5f6;font:12px/1.55 ui-monospace,Consolas,monospace;max-height:34vh}.voice-md a{color:#67d8ff;text-decoration:underline;text-underline-offset:3px}.voice-md table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.9em}.voice-md td{border:1px solid rgba(85,200,255,.16);padding:6px 9px;vertical-align:top}.voice-code-note{font:11px var(--mono);color:#64eac4;letter-spacing:.03em;padding:6px 9px;margin:8px 0;background:rgba(65,220,175,.07);border-radius:7px}.voice-inline-image{color:#a7d6ff}.voice-md .w{opacity:.55}.voice-md .w.on{opacity:1;color:#effbff;text-shadow:0 0 10px rgba(75,205,255,.22)}
+
+
+/* JARVIS_GMAIL_PREVIEW_V1 */
+.pv-gmail-shell{max-height:100%;}.pv-gmail-head-actions{display:flex;gap:7px;align-items:center;flex-shrink:0}.pv-gmail-head-actions .pv-close{flex-shrink:0}.pv-gmail-summary{font:11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#94a3b8);padding:0 0 12px}.pv-gmail-list{display:flex;flex-direction:column;gap:9px}.pv-gmail-row{display:block;width:100%;text-align:left;padding:14px 15px;border:1px solid var(--line,rgba(80,160,200,.23));border-radius:14px;background:linear-gradient(145deg,rgba(17,37,56,.9),rgba(8,19,32,.94));color:var(--ice,#edf7ff);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}.pv-gmail-row:hover{border-color:var(--acc,#ffad66);background:rgba(20,48,70,.96);transform:translateY(-1px)}.pv-gmail-row:disabled{opacity:.6;cursor:wait}.pv-gmail-row-top{display:flex;gap:12px;align-items:center;justify-content:space-between;min-width:0}.pv-gmail-sender{font-size:12px;color:var(--mut,#b2c0ce);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-gmail-date{font:10px var(--mono,ui-monospace,monospace);color:var(--mut,#94a3b8);white-space:nowrap}.pv-gmail-subject-line{display:flex;align-items:center;gap:8px;margin-top:7px}.pv-gmail-subject{font-size:14px;line-height:1.4;font-weight:650;overflow-wrap:anywhere}.pv-gmail-row.is-unread .pv-gmail-subject{color:var(--ice,#fff)}.pv-gmail-unread-dot{font:9px var(--mono,ui-monospace,monospace);letter-spacing:.04em;color:#66f2c0;border:1px solid rgba(102,242,192,.35);border-radius:99px;padding:2px 6px;flex-shrink:0}.pv-gmail-snippet{font-size:12px;line-height:1.55;color:var(--mut,#a9bacb);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pv-gmail-detail-meta{border:1px solid var(--line,rgba(80,160,200,.23));border-radius:12px;padding:5px 12px;margin-bottom:16px;background:rgba(8,19,32,.7)}.pv-gmail-meta-row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid rgba(120,160,190,.12)}.pv-gmail-meta-row:last-child{border-bottom:0}.pv-gmail-meta-label{font:10px var(--mono,ui-monospace,monospace);color:var(--mut,#94a3b8);letter-spacing:.08em}.pv-gmail-meta-value{font-size:12px;overflow-wrap:anywhere;color:var(--ice,#edf7ff)}.pv-gmail-message-heading{font:10px var(--mono,ui-monospace,monospace);letter-spacing:.12em;color:var(--acc,#ffad66);margin:8px 0}.pv-gmail-message-body{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.75 Inter,system-ui,sans-serif;color:var(--ice,#edf7ff);padding:16px;margin:0;border:1px solid var(--line,rgba(80,160,200,.23));border-radius:12px;background:rgba(5,13,23,.7);max-height:none}.pv-gmail-trust-note{font-size:11px;color:var(--mut,#94a3b8);line-height:1.5;margin:12px 2px}
+
+</style><style id="jarvis-smart-preview">
+/* Content-aware JARVIS preview: image, document, code, JSON, CSV and filesystem listing. */
+#pv .pv-body { color:#dce8f3; user-select:text; }
+#pv .pv-subtitle { overflow-wrap:anywhere; }
+#pv .pv-content-meta { margin:0 0 10px; color:#8095a9; font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.035em; }
+#pv .pv-message { display:flex; flex-direction:column; gap:7px; align-items:flex-start; padding:20px; border:1px solid rgba(132,171,202,.15); border-radius:16px; background:rgba(2,8,15,.46); }
+#pv .pv-message-title { color:#f1f6fb; font-size:14px; font-weight:650; }
+#pv .pv-message-detail { margin:0; color:#879caf; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+#pv .pv-message.is-error { border-color:rgba(255,115,139,.28); }
+#pv .pv-message.is-loading .pv-message-title { color:#ffbd80; }
+#pv .pv-image-stage { display:flex; align-items:center; justify-content:center; min-height:230px; max-height:58vh; overflow:auto; border:1px solid rgba(132,171,202,.16); border-radius:16px; background:radial-gradient(ellipse at 50% 25%,rgba(63,116,150,.15),transparent 65%),rgba(2,8,15,.68); }
+#pv .pv-image { display:block; width:100%; max-width:100%; max-height:54vh; height:auto; object-fit:contain; border-radius:12px; cursor:zoom-in; transition:transform .18s ease; }
+#pv .pv-image-stage.is-zoomed { display:block; max-height:58vh; overflow:auto; cursor:zoom-out; }
+#pv .pv-image-stage.is-zoomed .pv-image { width:auto; max-width:none; max-height:none; cursor:zoom-out; }
+#pv .pv-image-meta { margin:9px 2px 0; color:#8095a9; font:10px ui-monospace,SFMono-Regular,Consolas,monospace; text-align:right; }
+#pv .pv-pdf-frame { width:100%; height:calc(100vh - 250px); min-height:360px; border:1px solid rgba(132,171,202,.15); border-radius:13px; background:#101923; }
+#pv .pv-code-view,#pv .pv-plain-view,#pv .pv-csv-wrap,#pv .pv-markdown,#pv .pv-json-view,#pv .pv-directory { min-width:0; }
+#pv .pv-code-top { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid rgba(132,171,202,.14); border-radius:10px 10px 0 0; background:rgba(12,25,39,.97); }
+#pv .pv-code-lang { color:#ffbd80; font:10px ui-monospace,monospace; letter-spacing:.12em; }
+#pv .pv-code-meta { color:#7d92a6; font:10px ui-monospace,monospace; }
+#pv .pv-copy { margin-left:auto; padding:5px 9px; border-radius:8px; font:10px ui-monospace,monospace; }
+#pv .pv-code-pre,#pv .pv-plain-pre,#pv .pv-md-code,#pv .pv-json-leaf { margin:0; padding:12px; overflow:auto; border:1px solid rgba(132,171,202,.13); border-top:0; border-radius:0 0 10px 10px; background:rgba(1,6,12,.72); color:#d9e7f5; font:11px/1.68 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre; tab-size:4; user-select:text; }
+#pv .pv-plain-pre { border-top:1px solid rgba(132,171,202,.13); border-radius:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#pv .pv-plain-copy { margin:0 0 10px auto; display:flex; }
+#pv .pv-markdown { color:#dce8f3; font-size:12px; line-height:1.75; overflow-wrap:anywhere; }
+#pv .pv-md-heading { margin:18px 0 8px; color:#f3f7fb; letter-spacing:-.02em; }
+#pv h1.pv-md-heading { font-size:21px; } #pv h2.pv-md-heading { font-size:18px; } #pv h3.pv-md-heading,#pv h4.pv-md-heading { font-size:15px; }
+#pv .pv-md-paragraph { margin:8px 0 12px; }
+#pv .pv-md-list { padding-left:22px; margin:7px 0 13px; }
+#pv .pv-md-list li { margin:4px 0; padding-left:3px; }
+#pv .pv-md-quote { margin:10px 0; padding:8px 12px; border-left:2px solid #72f2c0; color:#a9bacb; background:rgba(114,242,192,.045); }
+#pv .pv-md-rule { border:0; border-top:1px solid rgba(132,171,202,.15); margin:16px 0; }
+#pv .pv-inline-code { padding:2px 5px; border-radius:5px; color:#ffcc9b; background:rgba(255,157,67,.1); font:11px ui-monospace,monospace; }
+#pv .pv-md-link { color:#8ed5ff; text-decoration:underline; text-underline-offset:3px; }
+#pv .pv-md-code { margin:10px 0; border-top:1px solid rgba(132,171,202,.13); border-radius:10px; }
+#pv .pv-table-scroll { overflow:auto; border:1px solid rgba(132,171,202,.16); border-radius:12px; }
+#pv .pv-table { width:100%; border-collapse:separate; border-spacing:0; font-size:11px; }
+#pv .pv-table th { position:sticky; top:0; text-align:left; color:#ffbd80; font:10px ui-monospace,monospace; background:#122235; }
+#pv .pv-table th,#pv .pv-table td { padding:9px 10px; border-right:1px solid rgba(132,171,202,.1); border-bottom:1px solid rgba(132,171,202,.1); vertical-align:top; }
+#pv .pv-table td { color:#c5d3df; overflow-wrap:anywhere; }
+#pv .pv-table tr:nth-child(even) td { background:rgba(255,255,255,.018); }
+#pv .pv-json-row { min-width:0; }
+#pv .pv-json-details { margin:4px 0; padding-left:8px; border-left:1px solid rgba(132,171,202,.13); }
+#pv .pv-json-summary { display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 7px; border-radius:7px; color:#ffbd80; background:rgba(255,157,67,.035); }
+#pv .pv-json-key { color:#8ed5ff; font:11px ui-monospace,monospace; overflow-wrap:anywhere; }
+#pv .pv-json-count { margin-left:auto; color:#71879b; font:9px ui-monospace,monospace; }
+#pv .pv-json-children { padding:3px 0 3px 10px; }
+#pv .pv-json-row:not(:has(details)) { display:flex; gap:10px; align-items:flex-start; padding:5px 7px; border-bottom:1px solid rgba(132,171,202,.07); }
+#pv .pv-json-row:not(:has(details)) .pv-json-key { flex:0 0 34%; }
+#pv .pv-json-value { min-width:0; color:#d6e1ed; font:11px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; }
+#pv .pv-json-value.json-string { color:#9fe5ba; } #pv .pv-json-value.json-number { color:#c5a5ff; } #pv .pv-json-value.json-boolean { color:#ffbd80; }
+#pv .pv-json-leaf { white-space:pre-wrap; word-break:break-word; }
+#pv .pv-directory { min-width:0; }
+#pv .pv-tree { display:flex; flex-direction:column; gap:3px; }
+#pv .pv-tree-row { display:flex; align-items:flex-start; gap:9px; min-width:0; padding:8px 9px; padding-left:calc(9px + var(--depth,0)*12px); border:1px solid rgba(132,171,202,.08); border-radius:9px; background:rgba(255,255,255,.015); }
+#pv .pv-tree-row.is-folder { border-color:rgba(255,179,108,.13); background:rgba(255,157,67,.035); }
+#pv .pv-tree-icon { flex:0 0 28px; display:grid; place-items:center; min-height:25px; border-radius:7px; color:#ffbd80; background:rgba(255,157,67,.09); font:11px ui-monospace,monospace; }
+#pv .pv-tree-row.is-folder .pv-tree-icon { color:#75e9c0; background:rgba(117,233,192,.08); }
+#pv .pv-tree-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+#pv .pv-tree-name { color:#e3edf6; font:11px/1.45 ui-monospace,monospace; overflow-wrap:anywhere; }
+#pv .pv-tree-row.is-folder .pv-tree-name { color:#a7f0d5; }
+#pv .pv-tree-detail { color:#71879a; font:9px/1.45 ui-monospace,monospace; overflow-wrap:anywhere; }
+@media(max-width:760px) { #pv .pv-pdf-frame { min-height:260px; height:45vh; } #pv .pv-image-stage { min-height:150px; } #pv .pv-image { max-height:35vh; } #pv .pv-code-pre,#pv .pv-plain-pre,#pv .pv-md-code { font-size:10px; } }
+@media(prefers-reduced-motion:reduce) { #pv .pv-image { transition:none; } }
+</style>
+<style id="jarvis-command-center-v2">
+:root{color-scheme:dark;--bg:#040b14;--acc:#39c7ff;--acc2:#1688ff;--ice:#eaf3ff;--mut:#8298b2;--ok:#34ecc1;--bad:#ff6684;--line:rgba(111,174,224,.17);--lvl:0;--o:0;--fs:clamp(218px,34vh,350px);--rc:#15d7f5;--cc-bg:#040b14;--cc-panel:#081729;--cc-text:#eaf3ff;--cc-muted:#8298b2;--cc-blue:#1688ff;--cc-cyan:#15d7f5;--cc-green:#34ecc1;--cc-purple:#7b70ff}
+*{box-sizing:border-box}html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;background:var(--cc-bg);color:var(--cc-text)}body{display:flex;flex-direction:column;font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;user-select:none;background:radial-gradient(ellipse at 54% 42%,rgba(0,94,185,.13),transparent 38%),radial-gradient(ellipse at 95% 8%,rgba(20,119,255,.09),transparent 31%),#040b14}body::before{display:none!important}
+.topbar{height:76px;min-height:76px;flex:0 0 76px;display:grid!important;grid-template-columns:minmax(220px,250px) minmax(180px,1fr) auto;align-items:center;gap:20px;padding:0 22px!important;border-bottom:1px solid var(--line);background:rgba(3,11,21,.94);backdrop-filter:blur(20px);color:var(--mut);letter-spacing:normal;font:inherit}
+.topbar-brand{display:flex;align-items:center;gap:13px;min-width:0}.brand-reactor{width:40px;height:40px;flex:0 0 40px;position:relative;border:2px solid #147eff;border-right-color:#20e7f5;border-radius:50%;box-shadow:0 0 20px rgba(0,142,255,.28),inset 0 0 12px rgba(0,142,255,.12);animation:brand-spin 9s linear infinite}.brand-reactor i{position:absolute;inset:6px;border:2px solid #1de5fa;border-radius:50%;border-left-color:transparent}.brand-reactor b{position:absolute;width:6px;height:6px;left:15px;top:15px;border-radius:50%;background:#9af7ff;box-shadow:0 0 12px #25cfff}.brand-copy{display:flex;flex-direction:column;line-height:1.15;gap:4px}.brand-copy strong{font-size:20px;letter-spacing:.11em;color:#e8f2ff;font-weight:620}.brand-copy small{color:#7895b5;font-size:11px;letter-spacing:.02em}
+.topbar-state{display:flex;align-items:center;gap:10px;white-space:nowrap;color:#c6d8ed;font-size:13px}.live-dot,.session-dot{width:9px;height:9px;border-radius:50%;background:var(--cc-green);box-shadow:0 0 12px rgba(52,236,193,.62);flex:0 0 9px}.topbar-divider{height:22px;width:1px;background:var(--line);margin:0 8px}.topbar-state #top-state-label{color:#8da5bf}.topbar-actions{display:flex;align-items:center;gap:8px}.topbar .badge{padding:5px 9px;border:1px solid var(--line);border-radius:8px;color:#a4bdd6;font:10px ui-monospace,monospace;letter-spacing:.025em;white-space:nowrap}.topbar .write-badge{color:#79eac7}.topbar .usage-badge{max-width:150px;overflow:hidden;text-overflow:ellipsis}.icon-button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:rgba(8,29,51,.72);color:#a5c8f6;font-size:18px;padding:0;letter-spacing:0}
+.app-shell{width:100%;flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(390px,1fr) minmax(365px,40vw);overflow:hidden}.side-nav{display:flex;flex-direction:column;gap:6px;min-height:0;padding:25px 14px 16px;border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(5,17,31,.99),rgba(4,13,24,.98))}.side-nav-label{padding:0 15px 12px;color:#56728e;font:10px ui-monospace,monospace;letter-spacing:.16em}.nav-item{position:relative;display:flex;align-items:center;gap:13px;min-height:50px;width:100%;padding:0 15px;border:1px solid transparent;border-radius:12px;background:transparent;color:#98b1cf;text-decoration:none;text-align:left;font:14px/1.2 inherit;letter-spacing:normal;cursor:pointer}.nav-item:hover{border-color:var(--line);background:rgba(16,67,110,.17);color:#eef7ff}.nav-item.active{border-color:rgba(0,177,255,.62);background:linear-gradient(100deg,rgba(0,123,255,.22),rgba(0,79,172,.1));color:#f1f8ff;box-shadow:inset 2px 0 #12d2f5}.nav-icon{width:22px;flex:0 0 22px;text-align:center;font-size:21px;color:#85baff}.nav-item.active .nav-icon{color:#18dcff}.nav-active-dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#14d6ff;box-shadow:0 0 10px rgba(20,214,255,.8)}.side-nav-spacer{flex:1}.sidebar-status{display:flex;align-items:center;gap:10px;margin:0 4px 14px;padding:14px 12px;border:1px solid rgba(64,135,195,.22);border-radius:14px;background:rgba(8,33,55,.58)}.status-wave{font-size:25px;color:#8cc9ff}.sidebar-status div{display:flex;flex-direction:column;gap:4px;min-width:0}.sidebar-status strong{font-size:12px;color:var(--cc-green);font-weight:560}.sidebar-status small{font-size:10px;color:#7491ad;white-space:nowrap}.sidebar-status>i{width:6px;height:6px;flex:0 0 6px;margin-left:auto;border-radius:50%;background:var(--cc-green)}.sidebar-tagline{padding:2px 4px;color:#6684a3;text-align:center;font-size:10px}
+.voice-workspace{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:25px clamp(17px,2vw,30px) 12px;gap:10px}.workspace-heading{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.workspace-eyebrow{color:#6f95bb;font:9px ui-monospace,monospace;letter-spacing:.16em}.workspace-eyebrow span{color:#28516f;padding:0 4px}.workspace-heading h1{margin:4px 0 0;color:#f1f7ff;font-size:clamp(25px,2.3vw,33px);font-weight:590;letter-spacing:.03em;line-height:1.13}.workspace-heading p{margin:6px 0 0;color:#7894b3;font-size:12px}.session-pill{display:flex;align-items:center;gap:8px;border:1px solid rgba(52,236,193,.19);border-radius:99px;padding:7px 11px;background:rgba(12,48,57,.3);color:#83e9cf;font:9px ui-monospace,monospace;letter-spacing:.09em;white-space:nowrap}
+#banner{z-index:5;margin:0;padding:9px 13px;border-radius:10px;border:1px solid rgba(255,106,132,.4);background:rgba(56,10,24,.7);color:#ff9bad;font-size:12px}#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:3px 0 5px;isolation:isolate}.orb{position:relative;flex:0 0 auto;width:min(var(--fs),75%);height:auto;aspect-ratio:1;cursor:pointer;outline:none;filter:drop-shadow(0 20px 48px rgba(0,83,220,.13))}.orb:focus-visible{outline:2px solid #30d7ff;outline-offset:14px;border-radius:50%}.ring{position:absolute;border-radius:50%;border:1px solid var(--rc);pointer-events:none;opacity:.4;box-shadow:0 0 22px color-mix(in srgb,var(--rc) 19%,transparent)}.r1{inset:7%;border-color:rgba(0,161,255,.76);transform:scale(calc(1 + var(--lvl)*.08))}.r2{inset:-1%;border-style:dashed;border-color:rgba(25,116,255,.56);transform:scale(calc(1 + var(--lvl)*.05));animation:slow-spin 24s linear infinite}.r3{inset:-9%;opacity:.5;border-style:dotted;border-color:rgba(0,204,255,.45);animation:slow-spin 36s linear infinite reverse}
+/* Give the existing procedural core blue/cyan reactor colors; no face image is used. */
+.core-visual{inset:4%;filter:drop-shadow(0 0 30px color-mix(in srgb,var(--rc) 28%,transparent))!important}.core-halo{background:radial-gradient(circle,rgba(21,180,255,.18) 0 25%,transparent 68%)}.core-shell{border-color:rgba(0,177,255,.68);background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.16),transparent 17%),radial-gradient(circle at 50% 52%,rgba(14,83,173,.36),transparent 49%),radial-gradient(circle at 50% 50%,#0b1b33 0 34%,#050b15 72%);box-shadow:inset 0 0 28px rgba(0,0,0,.85),inset 0 0 42px rgba(0,144,255,.16),0 0 30px rgba(0,119,255,.18)}.core-grid{background:linear-gradient(rgba(79,190,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(79,190,255,.13) 1px,transparent 1px)}.core-center{background:radial-gradient(circle,rgba(5,20,42,.92),rgba(4,9,20,.6) 72%,transparent);text-shadow:0 0 16px rgba(0,180,255,.4)}.core-mark{border-color:rgba(14,194,255,.76);box-shadow:0 0 25px rgba(0,153,255,.2),inset 0 0 19px rgba(0,153,255,.16)}.core-wordmark{color:#edf8ff}.core-caption{color:#52dfff}.core-wave i{background:var(--rc);box-shadow:0 0 6px var(--rc)}[data-s=listening]{--rc:var(--cc-green)}[data-s=listening] .core-visual{filter:drop-shadow(0 0 36px rgba(52,236,193,.28))!important}[data-s=speaking] .core-visual{filter:drop-shadow(0 0 42px rgba(0,169,255,.35))!important}[data-s=thinking] .core-shell:before{animation-duration:3s}
+#state{color:#8fbcf1;font:10px ui-monospace,monospace;letter-spacing:.22em}#stage[data-s=listening] #state{color:var(--cc-green)}#stage[data-s=thinking] #state{color:#a7a0ff}#stage[data-s=speaking] #state{color:#40dfff}.bars{display:flex;gap:4px;align-items:center;justify-content:center;width:min(320px,80%);height:38px;margin:0 auto}.bars i{width:3px;min-height:3px;background:linear-gradient(180deg,#69f3ff,#168cff);border-radius:99px;opacity:.9;box-shadow:0 0 6px rgba(0,168,255,.3)}
+#sub{width:100%;max-width:570px;min-height:0;max-height:160px;overflow:auto;display:flex;flex-direction:column;gap:9px;text-align:left;padding:0 2px;scrollbar-width:thin}#you,#jv{width:100%;margin:0;padding:11px 14px 12px 15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(130deg,rgba(9,34,58,.86),rgba(5,20,35,.78));font-size:12px;line-height:1.5;overflow-wrap:anywhere;user-select:text;color:#d9e8f8}#you:empty,#jv:empty{display:none}#you::before,#jv::before{display:block;margin-bottom:4px;color:#79a4d4;font:9px ui-monospace,monospace;letter-spacing:.13em}#you::before{content:"YOU"}#jv::before{content:"JARVIS";color:var(--cc-green)}#jv{border-left:2px solid rgba(52,236,193,.7)}#jv .w{opacity:.36}#jv .w.on{opacity:1;color:#f4fbff}#hint{min-height:16px;color:#6c8bab;font:10px ui-monospace,monospace;text-align:center;overflow-wrap:anywhere}
+.control-deck{display:flex;align-items:center;justify-content:center;gap:8px;min-height:61px;flex:0 0 auto;flex-wrap:wrap;padding:8px 0 1px;border-top:1px solid var(--line);background:transparent}button{font-family:inherit;letter-spacing:.01em}#hf,#mic,#mute,#chk{min-height:39px;padding:8px 12px!important;border:1px solid var(--line);border-radius:10px;background:rgba(9,30,51,.85);color:#abc7e6;font:10px ui-monospace,monospace;white-space:nowrap}#hf.on{color:var(--cc-green);border-color:rgba(52,236,193,.48);background:rgba(15,87,75,.2)}#mic{border-color:rgba(0,168,255,.6);color:#76e5ff;box-shadow:0 0 15px rgba(0,137,255,.11)}#mic.live{color:#4dffd0;border-color:#4dffd0;box-shadow:0 0 18px rgba(52,236,193,.25)}#mute{color:#b9adff}#chk{color:#8ca6c1}.keyboard-hint{color:#52718e;font-size:10px;margin-left:6px}.keyboard-hint kbd{padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:#92b3d3;background:rgba(10,29,48,.8);font:10px ui-monospace,monospace}
+.preview-column{display:flex;flex-direction:column;gap:13px;min-width:0;min-height:0;overflow:hidden;padding:16px 14px 13px 15px;border-left:1px solid var(--line);background:linear-gradient(180deg,rgba(5,18,33,.98),rgba(4,13,24,.97))}.preview-panel-heading{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 2px 11px;border-bottom:1px solid var(--line)}.preview-heading-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;border:1px solid rgba(69,150,218,.24);border-radius:10px;background:rgba(21,96,158,.13);font-size:18px;color:#9acbff}.preview-heading-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.preview-heading-copy strong{color:#eef6ff;font-size:14px;font-weight:600}.preview-heading-copy small{color:#6d89a6;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.preview-live{display:flex;align-items:center;gap:6px;margin-left:auto;color:#30e2c2;font:9px ui-monospace,monospace;letter-spacing:.07em;white-space:nowrap}.preview-live i,.preview-foot-dot{width:6px;height:6px;border-radius:50%;background:#35efc2;box-shadow:0 0 10px rgba(53,239,194,.6)}.preview-clear{width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#7291ae;font-size:23px;line-height:1}.preview-clear:hover{border-color:var(--line);color:#fff}.preview-column-content{position:relative;flex:1;min-height:0;overflow:hidden;display:flex}.preview-empty{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:16px 16px 20px;border:1px dashed rgba(84,148,204,.21);border-radius:17px;background:radial-gradient(ellipse at 50% 28%,rgba(0,112,223,.11),transparent 54%),rgba(6,20,36,.4);text-align:center}.preview-empty[hidden]{display:none!important}.empty-reactor{position:relative;width:106px;height:106px;flex:0 0 106px;margin:0 auto 17px;border:1px solid rgba(32,144,255,.43);border-radius:50%;box-shadow:0 0 38px rgba(0,117,255,.11),inset 0 0 32px rgba(0,127,255,.1)}.empty-reactor::before,.empty-reactor::after{content:"";position:absolute;inset:10px;border:1px solid rgba(27,216,255,.38);border-radius:50%;border-style:dashed;animation:slow-spin 24s linear infinite}.empty-reactor::after{inset:25px;border-style:solid;border-color:rgba(111,105,255,.66);animation-duration:13s;animation-direction:reverse}.empty-reactor i{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 30%,#dffbff,#25c9ff 35%,#135aff 73%,transparent);box-shadow:0 0 22px rgba(25,193,255,.7)}.empty-reactor b{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border:1px solid rgba(35,175,255,.62);border-radius:50%}.empty-reactor span{position:absolute;left:50%;top:3px;width:2px;height:20px;transform:translateX(-50%);background:#48e7ff;box-shadow:0 0 9px #16cfff}.empty-eyebrow{color:#54bddc;font:9px ui-monospace,monospace;letter-spacing:.22em}.preview-empty h2{margin:7px 0 8px;font-size:19px;font-weight:570;letter-spacing:-.025em;color:#e8f4ff}.preview-empty>p{max-width:35ch;margin:0;color:#7f9ab7;font-size:11px;line-height:1.75}.preview-capabilities{width:100%;display:flex;flex-direction:column;gap:7px;margin:19px 0 17px;text-align:left}.preview-capabilities>div{display:flex;align-items:center;gap:11px;padding:10px 11px;border:1px solid rgba(104,160,211,.12);border-radius:11px;background:rgba(10,31,51,.55)}.cap-icon{width:31px;height:31px;display:grid;place-items:center;flex:0 0 31px;border-radius:8px;font-size:16px}.cap-icon.folder{color:#70edcb;background:rgba(52,236,193,.08)}.cap-icon.image{color:#9bc6ff;background:rgba(37,133,255,.1)}.cap-icon.code{color:#b1a5ff;background:rgba(123,112,255,.1)}.preview-capabilities span:last-child{display:flex;flex-direction:column;gap:3px}.preview-capabilities b{color:#cfe3f7;font-size:11px;font-weight:540}.preview-capabilities small{color:#708aa5;font-size:10px}.try-prompt{display:flex;flex-direction:column;gap:5px;align-items:center;width:100%;padding:11px;border:1px solid rgba(47,173,233,.18);border-radius:10px;background:rgba(9,43,62,.27)}.try-prompt span{color:#598ba6;font:9px ui-monospace,monospace;letter-spacing:.17em}.try-prompt q{color:#6be8e2;font-size:11px}.preview-panel-foot{display:flex;align-items:center;gap:7px;min-height:21px;padding:0 3px;color:#637f9c;font:9px ui-monospace,monospace}.preview-foot-shortcut{margin-left:auto;letter-spacing:.08em;color:#45637e}
+#pv[hidden]{display:none!important}#pv{position:relative!important;inset:auto!important;right:auto!important;bottom:auto!important;z-index:1;display:flex;flex:1 1 auto;width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden;border:1px solid rgba(28,147,255,.52)!important;border-radius:16px!important;background:linear-gradient(180deg,rgba(7,24,42,.98),rgba(5,17,30,.99))!important;box-shadow:0 16px 48px rgba(0,0,0,.22),0 0 24px rgba(0,121,255,.06);font:inherit!important;color:var(--cc-text);animation:preview-arrive .22s ease-out}#pv .pv-shell{height:100%;min-height:0;display:flex;flex-direction:column;width:100%}#pv .pv-head{padding:14px 14px 12px;border-bottom:1px solid var(--line);background:rgba(7,21,37,.88)}#pv .pv-body{flex:1;min-height:0;padding:13px;overflow:auto;background:rgba(4,13,23,.4)}#pv .pv-title{color:#eef7ff;font-size:15px}#pv .pv-subtitle{color:#7694b2;font-size:10px}#pv .pv-footer{background:rgba(2,10,19,.65);border-top:1px solid var(--line);padding:11px 13px}#pv .pv-open{border-radius:9px}#pv .pv-image-stage{min-height:180px;max-height:100%;background:radial-gradient(ellipse at center,rgba(0,104,255,.13),rgba(2,9,17,.8))}#pv .pv-image{max-height:calc(100vh - 300px)}#pv .pv-pdf-frame{height:100%;min-height:300px}#pv .pv-tree-row{padding:10px;border-color:rgba(90,149,197,.13);background:rgba(8,26,44,.65)}#pv .pv-tree-row:hover{border-color:rgba(31,169,250,.38);background:rgba(15,55,85,.56)}#pv .pv-tree-name{font-size:11px;color:#dcecff}#pv .pv-tree-detail{color:#728fad}#pv .pv-content-meta{color:#6886a5}#pv .pv-code-pre,#pv .pv-plain-pre,#pv .pv-md-code{font-size:11px;line-height:1.7}#pv .pv-table-scroll{max-width:100%}#pv .pv-json-summary{background:rgba(15,42,67,.5)}#pv .pv-message{background:rgba(8,24,40,.8);border-color:var(--line)}
+@keyframes slow-spin{to{transform:rotate(360deg)}}@keyframes brand-spin{to{transform:rotate(360deg)}}@keyframes preview-arrive{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:1180px){.app-shell{grid-template-columns:78px minmax(320px,1fr) minmax(315px,36vw)}.side-nav{padding:20px 9px 14px}.side-nav-label,.nav-item>span:not(.nav-icon):not(.nav-active-dot),.sidebar-status div,.sidebar-status>i,.sidebar-tagline{display:none}.nav-item{justify-content:center;padding:0}.nav-icon{font-size:22px}.sidebar-status{justify-content:center;margin:0 0 12px;padding:10px 0}.status-wave{font-size:23px}.topbar{grid-template-columns:220px minmax(150px,1fr) auto;gap:10px;padding:0 15px!important}.usage-badge{display:none}}
+@media(max-width:800px){html,body{height:auto;min-height:100%;overflow:auto}.topbar{position:sticky;top:0;z-index:30;grid-template-columns:1fr auto;height:65px;min-height:65px;flex-basis:65px;padding:0 12px!important}.topbar-state,.model-badge,.write-badge{display:none!important}.brand-copy strong{font-size:17px}.brand-reactor{width:34px;height:34px;flex-basis:34px}.brand-reactor b{left:12px;top:12px}.topbar-actions{gap:5px}.app-shell{flex:none;min-height:calc(100vh - 65px);height:auto;overflow:visible;display:flex;flex-direction:column}.side-nav{display:none}.voice-workspace{min-height:720px;overflow:visible;padding:18px 14px 12px}.workspace-heading{align-items:flex-start}.workspace-heading p{font-size:11px}.session-pill{font-size:8px;padding:6px 8px}#stage{min-height:560px}.orb{width:min(66vw,330px)}#sub{max-height:150px}.control-deck{position:sticky;bottom:0;z-index:5;background:rgba(4,11,20,.96);backdrop-filter:blur(14px)}.keyboard-hint{display:none}.preview-column{min-height:530px;overflow:visible;border-left:0;border-top:1px solid var(--line);padding:15px 12px 17px}.preview-column-content{min-height:410px}.preview-empty{padding:22px 16px}#pv{min-height:410px!important}#pv .pv-pdf-frame{min-height:360px;height:55vh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+<style id="jarvis-calendar-preview-styles">
+
+#caldlg{width:min(720px,92vw);max-height:82vh;overflow:auto;padding:18px}
+#caldlg .calcaption{font:11px var(--mono);letter-spacing:.15em;color:var(--acc);margin-bottom:6px}
+#caldlg h3{margin:4px 0 14px;font-size:19px}
+#calitems{display:grid;gap:10px}
+.calcard{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:rgba(9,21,32,.75);overflow-wrap:anywhere}
+.calname{font-weight:650;color:var(--ice);margin-bottom:4px}
+.calwhen{font:12px var(--mono);color:var(--acc);margin-bottom:5px}
+.calmeta{font-size:13px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
+.calcode{font:700 15px var(--mono);letter-spacing:.1em;padding:10px;border:1px dashed var(--acc);border-radius:8px;margin-top:10px;overflow-wrap:anywhere}
+.calcard a{display:inline-block;margin-top:7px;color:var(--acc)}
+
+</style>
+<style id="jarvis-minimal">
+:root{--line:rgba(255,255,255,.09);--mut:#7d8794;--acc:#ff9d43;--cc-green:#ff9d43;--cc-blue:#ff9d43;--cc-cyan:#ffb36c;--rc:#ff9d43}
+body{background:#070a0f!important;color:#e7edf5!important}
+.topbar{height:56px!important;min-height:56px!important;flex-basis:56px!important;grid-template-columns:1fr auto!important;padding:0 16px!important;background:transparent!important;backdrop-filter:none!important;border-bottom:1px solid var(--line)!important}
+.topbar-state{display:none!important}
+.brand-reactor{width:22px;height:22px;flex-basis:22px;border-width:1px;border-color:#3a2a1c #3a2a1c #3a2a1c var(--acc);animation:none;box-shadow:none}
+.brand-reactor i{inset:4px;border-width:1px;border-color:#5b3f28;border-left-color:transparent}
+.brand-reactor b{width:4px;height:4px;left:8px;top:8px;background:var(--acc);box-shadow:none}
+.brand-copy strong{font-size:12px;letter-spacing:.2em;color:#dbe3ec}
+.brand-copy small{display:none}
+.model-badge,.usage-badge{display:none!important}
+.topbar .badge{border:1px solid var(--line);border-radius:6px;color:var(--mut);font-size:9px;padding:3px 8px;background:none}
+.topbar .write-badge{color:var(--mut)}
+.icon-button{width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--mut);font-size:15px}
+.icon-button:hover{background:#151a21;color:#e7edf5}
+.app-shell{grid-template-columns:56px minmax(0,1fr)!important}
+.side-nav{padding:12px 8px!important;background:transparent!important;border-right:1px solid var(--line)!important;gap:4px!important}
+.side-nav-label,.sidebar-status,.sidebar-tagline,.nav-item>span:not(.nav-icon),.nav-active-dot{display:none!important}
+.nav-item{min-height:38px!important;padding:0!important;justify-content:center!important;border-radius:7px!important}
+.nav-icon{font-size:17px!important;color:#6f7b8b!important;width:auto!important;flex:0 0 auto!important}
+.nav-item:hover{background:#151a21!important;border-color:transparent!important}
+.nav-item.active{background:#161b22!important;border-color:transparent!important;box-shadow:none!important}
+.nav-item.active .nav-icon{color:var(--acc)!important}
+.voice-workspace{padding:10px 20px 6px!important;gap:0!important}
+.workspace-heading{display:none!important}
+#stage{padding:0!important;gap:6px!important}
+.orb{width:min(var(--fs),46vh)!important;filter:none!important}
+.ring{box-shadow:none!important;opacity:.16!important}
+.r2,.r3{display:none!important}
+.core-visual{filter:none!important}
+.core-halo,.core-grid,.core-scan,.orbit-a,.orbit-b,.orbit-c{display:none!important}
+.core-shell{background:radial-gradient(circle at 50% 50%,#0c1524 0 34%,#070a0f 72%)!important;border-color:#232d3a!important;box-shadow:inset 0 0 40px #000!important}
+.core-center{background:none!important;text-shadow:none!important}
+.core-mark{border-color:#2f3a48!important;box-shadow:none!important}
+.core-caption{color:#5f6b7a!important}
+.core-wave i{background:var(--acc)!important;box-shadow:none!important}
+#state{color:var(--mut)!important;font-size:9px!important;letter-spacing:.2em}
+.bars i{background:var(--acc)!important;box-shadow:none!important;opacity:.55}
+#sub{max-width:640px!important;max-height:190px!important;gap:12px!important}
+#you,#jv{padding:0!important;border:0!important;border-radius:0!important;background:none!important;font-size:14px!important;line-height:1.6!important;color:#c9d3df!important}
+#you{border-bottom:1px solid var(--line)!important;padding-bottom:10px!important}
+#you::before,#jv::before{color:#5f6b7a!important;font-size:8px!important;letter-spacing:.16em!important;margin-bottom:3px!important}
+#jv::before{color:var(--acc)!important}
+#jv .w.on{color:#f2f6fb!important}
+#hint{color:#566170!important;font-size:9px!important}
+.control-deck{border-top:1px solid var(--line)!important;min-height:48px!important;gap:6px!important;padding:6px 0 0!important}
+#hf,#mic,#mute,#chk{min-height:30px!important;padding:5px 10px!important;border:1px solid var(--line)!important;border-radius:7px!important;background:none!important;color:var(--mut)!important;font:9px var(--mono)!important;box-shadow:none!important}
+#mic{color:var(--acc)!important;border-color:#3a2a1c!important}
+#mic.live{color:#ffb36c!important;border-color:var(--acc)!important;box-shadow:none!important}
+#mute{color:#8d97a5!important}
+#hf.on{color:var(--acc)!important;border-color:#3a2a1c!important;background:none!important}
+.keyboard-hint{display:none!important}
+.preview-column{display:none!important}
+body:has(#pv:not([hidden])) .app-shell{grid-template-columns:56px minmax(0,1fr) minmax(300px,32vw)!important}
+body:has(#pv:not([hidden])) .preview-column{display:flex!important;background:transparent!important;border-left:1px solid var(--line)!important;padding:12px!important;gap:8px!important}
+body:has(#pv:not([hidden])) .preview-panel-heading{min-height:34px!important;padding:0 0 8px!important}
+.preview-heading-icon,.preview-live,.preview-panel-foot,.preview-empty .empty-reactor,.preview-empty .empty-eyebrow,.preview-empty .preview-capabilities,.preview-empty .try-prompt{display:none!important}
+.preview-heading-copy strong{font-size:12px!important;font-weight:600!important;color:#dbe3ec!important}
+.preview-heading-copy small{font-size:10px!important;color:var(--mut)!important}
+.preview-clear{color:var(--mut)!important}
+body:has(#pv:not([hidden])) #pv{border:1px solid var(--line)!important;border-radius:8px!important;background:#0c1117!important;box-shadow:none!important}
+@media(max-width:800px){
+ html,body{height:auto!important;overflow:auto!important}
+ .topbar{height:52px!important;min-height:52px!important;flex-basis:52px!important}
+ .app-shell{display:flex!important;flex-direction:column!important;grid-template-columns:none!important}
+ .side-nav{display:none!important}
+ .voice-workspace{min-height:calc(100svh - 52px)!important;padding:14px 14px 8px!important;overflow:visible!important}
+ #stage{min-height:0!important;padding:4px 0!important}
+ .orb{width:min(62vw,300px)!important}
+ #mic{width:auto!important;height:auto!important;min-width:0!important;padding:5px 12px!important}
+ .preview-column{display:none!important;min-height:0!important;border-top:1px solid var(--line)!important}
+ body:has(#pv:not([hidden])) .preview-column{display:flex!important;min-height:0!important}
+ body:has(#pv:not([hidden])) #pv{min-height:300px!important}
+ .control-deck{position:sticky!important;bottom:0!important;background:#070a0f!important;backdrop-filter:none!important}
+}
+</style>
+</head><body>
+<header class="topbar">
+  <div class="topbar-brand">
+    <span class="brand-reactor" aria-hidden="true"><i></i><b></b></span>
+    <span class="brand-copy"><strong>J.A.R.V.I.S.</strong><small>Your AI Assistant</small></span>
+  </div>
+  <div class="topbar-state"><span class="live-dot"></span><strong>Voice Mode</strong><span class="topbar-divider"></span><span id="top-state-label">System ready</span></div>
+  <div class="topbar-actions">
+    <span class="badge model-badge" id="model">…</span>
+    <span class="badge write-badge" id="writes">writes off</span>
+    <span class="badge usage-badge" id="usage"></span>
+    <button type="button" class="icon-button" id="top-mic" title="Start or stop listening" aria-label="Microphone">♩</button>
+    <button type="button" class="icon-button" id="top-settings" title="Voice diagnostics" aria-label="Settings">⚙</button>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="side-nav" aria-label="JARVIS navigation">
+    <div class="side-nav-label">WORKSPACE</div>
+    <a class="nav-item" href="/voice" title="Home"><span class="nav-icon">⌂</span><span>Home</span></a>
+    <a class="nav-item active" href="/voice" aria-current="page" title="Voice"><span class="nav-icon">◉</span><span>Voice</span><span class="nav-active-dot"></span></a>
+    <a class="nav-item" href="/text" title="Text"><span class="nav-icon">▤</span><span>Text</span></a>
+    <button class="nav-item" type="button" id="nav-files" title="Files"><span class="nav-icon">▱</span><span>Files</span></button>
+    <a class="nav-item" href="/personal" title="Personalization"><span class="nav-icon">♙</span><span>Personalization</span></a>
+    <button class="nav-item" type="button" id="nav-settings" title="Settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+    <div class="side-nav-spacer"></div>
+    <div class="sidebar-status"><span class="status-wave">∿</span><div><strong>System Ready</strong><small>All systems operational</small></div><i></i></div>
+    <div class="sidebar-tagline">Smarter. Safer. Always with you.</div>
+  </aside>
+
+  <section class="voice-workspace" aria-label="Voice conversation">
+    <div class="workspace-heading">
+      <div><div class="workspace-eyebrow">VOICE WORKSPACE <span>/</span> COMMAND CENTER</div><h1>JARVIS</h1><p>Your AI assistant is ready for your command.</p></div>
+      <div class="session-pill"><span class="session-dot"></span><span id="session-pill-label">STANDBY</span></div>
+    </div>
+    <div id="banner" hidden></div>
+<main id="stage" data-s="idle">
+ <div class="orb" id="orb" title="Tap to talk, tap again to finish, tap while it speaks to interrupt"><i class="ring r3"></i><i class="ring r2"></i><i class="ring r1"></i>
+  <div class="core-visual" aria-hidden="true">
+   <div class="core-halo"></div>
+   <div class="core-shell"><div class="core-grid"></div><div class="core-scan"></div></div>
+   <i class="core-orbit orbit-a"></i><i class="core-orbit orbit-b"></i><i class="core-orbit orbit-c"></i>
+   <div class="core-center"><div class="core-mark">J</div><div class="core-wordmark">J.A.R.V.I.S.</div><div class="core-caption">NEURAL INTERFACE</div><div class="core-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </div></div>
+ <div id="state">TAP TO TALK</div><div class="bars" id="bars"></div>
+ <div id="sub"><p id="you"></p><div id="jv" class="voice-md"></div></div><div id="hint"></div>
+</main>
+<footer class="control-deck"><button id="hf" title="Keep listening after each reply">HANDS-FREE: OFF</button><button id="mic">MIC</button><button id="mute" title="Cycle: browser voice, local robot voice, off">VOICE: …</button><button id="chk">VOICE CHECK</button><span class="keyboard-hint">Press <kbd>Space</kbd> to talk</span></footer>
+  </section>
+
+  <aside class="preview-column" aria-label="File preview workspace">
+    <div class="preview-panel-heading"><div class="preview-heading-icon">▤</div><div class="preview-heading-copy"><strong>File Preview</strong><small id="preview-subhead">Content appears here when JARVIS displays it</small></div><span class="preview-live"><i></i> LIVE PREVIEW</span><button class="preview-clear" type="button" id="preview-clear" title="Clear preview" aria-label="Clear preview">×</button></div>
+    <div class="preview-column-content">
+      <div id="preview-empty" class="preview-empty">
+        <div class="empty-reactor"><i></i><b></b><span></span></div>
+        <div class="empty-eyebrow">JARVIS INSPECTOR</div><h2>Preview workspace</h2>
+        <p>Ask JARVIS to list files, find something, display an image, or show a document. Results will appear here while you stay in Voice mode.</p>
+        <div class="preview-capabilities"><div><span class="cap-icon folder">▰</span><span><b>Files &amp; folders</b><small>Structured directory listings</small></span></div><div><span class="cap-icon image">▧</span><span><b>Images &amp; documents</b><small>Large, readable previews</small></span></div><div><span class="cap-icon code">⌘</span><span><b>Code &amp; search</b><small>Source, snippets, and reports</small></span></div></div>
+        <div class="try-prompt"><span>TRY SAYING</span><q>List my current files</q></div>
+      </div>
+      <div id="pv" hidden></div>
+    </div>
+    <div class="preview-panel-foot"><span class="preview-foot-dot"></span><span id="preview-foot-status">Waiting for a preview</span><span class="preview-foot-shortcut">LOCAL · PRIVATE</span></div>
+  </aside>
+</div>
+<dialog id="dlg"><div id="dtext"></div><div class="row"><button id="no">Deny</button><button id="ok">Allow</button></div></dialog>
+<dialog id="pl"><div id="pltitle"></div><pre id="plops"></pre><div class="row"><button id="pld">Discard</button><button id="pla">Apply</button></div></dialog>
+<dialog id="ck"><div>VOICE CHECK</div><pre id="ckout"></pre><div class="row"><button id="ckx">Close</button></div></dialog>
+<script>
+const TOKEN="__TOKEN__",$=id=>document.getElementById(id),H={"Content-Type":"application/json","X-Jarvis-Token":TOKEN};
+const post=(p,b,sig)=>fetch(p,{method:"POST",headers:H,body:JSON.stringify(b),signal:sig});
+const QUIET_MS=1200,SPEECH_RMS=0.02,NO_SPEECH_MS=7000,MAX_MS=25000;   // each speech turn is bounded; hands-free has no idle timeout
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const LABEL={idle:"TAP TO TALK",listening:"LISTENING…",thinking:"THINKING",speaking:"SPEAKING · TAP TO INTERRUPT"};
+let S="idle",hands=false,gen=0,cur={},simLvl=0,root=document.documentElement.style;
+// ---- voice choice: natural browser voice by default, local espeak (robotic) as fallback ----
+let voices=[];let LOCAL_TTS=false;const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch{}};loadV();try{speechSynthesis.onvoiceschanged=()=>{loadV();label()}}catch{}
+function pickVoice(){const en=voices.filter(v=>/^en/i.test(v.lang));return en.find(v=>/en-GB/i.test(v.lang)&&/male|daniel|george|ryan|alan|arthur/i.test(v.name))||en.find(v=>/en-GB/i.test(v.lang))||en.find(v=>/natural|google|online/i.test(v.name))||en[0]||null}
+let vmode="auto";try{vmode=localStorage.getItem("jv_voice")||"auto"}catch{}
+const effMode=()=>vmode=="auto"?(voices.length?"browser":"local"):(vmode=="browser"&&!voices.length?"local":vmode);
+function label(){$("mute").textContent="VOICE: "+{browser:"BROWSER",local:"LOCAL (ROBOT)",off:"OFF"}[effMode()]}
+for(let i=0;i<36;i++)$("bars").appendChild(document.createElement("i"));const bars=[...$("bars").children];
+function setS(s){S=s;$("stage").dataset.s=s;$("state").textContent=LABEL[s];$("mic").classList.toggle("live",s=="listening")}
+function fail(m){$("banner").textContent=m;$("banner").hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$("banner").hidden=true,14000)}
+function sync(){$("hf").textContent="HANDS-FREE: "+(hands?"ON":"OFF");$("hf").classList.toggle("on",hands)}
+async function setVoiceActive(active){try{await post("/api/voice-state",{active})}catch{}}
+// Heartbeat lets the background snap listener distinguish an open sleeping page
+// from a closed page, so it can wake the current Chrome tab instead of spawning tabs.
+function voicePageActive(){return hands||S==="listening"||S==="thinking"||S==="speaking"}
+function voiceHeartbeat(){void setVoiceActive(voicePageActive())}
+let wakeCount=null,wakePollRunning=false;
+async function pollWakeSignal(){
+ if(wakePollRunning)return;wakePollRunning=true;
+ try{
+  const r=await fetch("/api/wake-state",{headers:H,cache:"no-store"});if(!r.ok)return;
+  const j=await r.json();
+  if(wakeCount===null)wakeCount=j.wake_count;
+  else if(j.wake_count!==wakeCount){const changed=j.wake_count>wakeCount;wakeCount=j.wake_count;if(changed&&S==="idle"&&!hands)await wakeFromClap();}
+ }catch{}finally{wakePollRunning=false}
+}
+// live levels: rings + bars follow the real mic (listening) or voice (speaking); the mouth follows only the voice
+const dat=new Float32Array(1024);let lv=0;
+setInterval(()=>{let v=0;if(cur.sim){v=simLvl;simLvl*=.85}else if(cur.an){cur.an.getFloatTimeDomainData(dat);let s=0;const n=cur.an.fftSize;for(let i=0;i<n;i++)s+=dat[i]*dat[i];v=Math.min(1,Math.sqrt(s/n)*7)}
+ lv=lv*.55+v*.45;root.setProperty("--lvl",lv.toFixed(2));root.setProperty("--o",cur.mouth?lv.toFixed(2):0);
+ bars.forEach((b,i)=>b.style.height=(3+lv*22*Math.abs(Math.sin(i*1.2+Date.now()/110)))+"px")},50);   // setInterval, not rAF: keeps running in background tabs
+// ---- microphone ----
+function micErr(e){return e&&e.name=="NotAllowedError"?"Microphone blocked. Click the lock icon in the address bar and allow it, then reload.":e&&e.name=="NotFoundError"?"No microphone found. Check your input device.":"Microphone error: "+(e&&e.message||e)}
+async function openMeter(){const stream=await navigator.mediaDevices.getUserMedia({audio:true}),ac=new AudioContext();await ac.resume().catch(()=>{});
+ const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);return{stream,an,close(){stream.getTracks().forEach(t=>t.stop());ac.close().catch(()=>{})}}}
+function wav(f,r){const b=new ArrayBuffer(44+f.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,"RIFF");v.setUint32(4,36+f.length*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,f.length*2,true);
+ for(let i=0;i<f.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*0x7fff,true);return new Blob([b],{type:"audio/wav"})}
+async function toWav(blob){const ac=new AudioContext(),ab=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();const o=new OfflineAudioContext(1,Math.ceil(ab.duration*16000),16000),s=o.createBufferSource();s.buffer=ab;s.connect(o.destination);s.start();return wav((await o.startRendering()).getChannelData(0),16000)}
+function listen(my){return new Promise(async(res,rej)=>{let m;try{m=await openMeter()}catch(e){return rej(new Error(micErr(e)))}
+ if(my!==gen){m.close();return res("")}
+ cur.an=m.an;cur.mouth=false;let done=false,stopTimer=null;
+ const fin=t=>{if(done)return;done=true;clearTimeout(stopTimer);cur.an=null;cur.stop=null;m.close();res(t||"")},
+       bad=e=>{if(done)return;done=true;clearTimeout(stopTimer);cur.an=null;cur.stop=null;m.close();rej(e)};
+ if(SR){const r=new SR();r.lang="en-US";r.interimResults=true;let text="";
+  r.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("you").textContent=t;if(e.results[e.results.length-1].isFinal)text=t};
+  r.onerror=e=>{if(e.error=="not-allowed"||e.error=="service-not-allowed")bad(new Error("Speech recognition is blocked for this page. Allow the microphone and reload."));
+   else if(e.error=="network")bad(new Error("Speech service unreachable. Use Google Chrome or Edge (plain Chromium lacks Google's speech keys)."))};   // no-speech / aborted: end quietly
+  r.onend=()=>fin(text);cur.stop=()=>{try{r.stop()}catch{}};stopTimer=setTimeout(()=>{try{r.stop()}catch{}},MAX_MS);try{r.start()}catch(e){bad(e)}return}
+ if(!window.MediaRecorder)return bad(new Error("This browser can't record audio."));
+ const mr=new MediaRecorder(m.stream),ch=[],d=new Float32Array(m.an.fftSize),t0=Date.now();let heard=false,quiet=t0;
+ const stop=()=>{if(mr.state!="inactive")mr.stop()};cur.stop=stop;mr.ondataavailable=e=>ch.push(e.data);
+ const tm=setInterval(()=>{m.an.getFloatTimeDomainData(d);let s=0;for(const x of d)s+=x*x;const n=Date.now();if(Math.sqrt(s/d.length)>SPEECH_RMS){heard=true;quiet=n}
+  if((heard&&n-quiet>QUIET_MS)||n-t0>MAX_MS||(!heard&&n-t0>NO_SPEECH_MS))stop()},100);
+ mr.onstop=async()=>{clearInterval(tm);cur.an=null;cur.stop=null;m.close();if(!heard||my!==gen){done=true;return res("")}
+  setS("thinking");$("hint").textContent="Transcribing… (audio goes to Gemini)";
+  try{const r=await fetch("/api/stt",{method:"POST",headers:{"Content-Type":"audio/wav","X-Jarvis-Token":TOKEN},body:await toWav(new Blob(ch,{type:mr.mimeType}))}),j=await r.json();
+   done=true;$("hint").textContent="";if(!r.ok)return rej(new Error(j.error||"Transcription failed."));$("you").textContent=j.text||"";res(j.text||"")}catch(e){done=true;rej(e)}};
+ mr.start()})}
+// ---- conversation turn: listen -> think -> speak -> (hands-free) listen again ----
+function cancelAll(){gen++;if(cur.stop)cur.stop();if(cur.abort)cur.abort.abort();if(cur.stopAudio)cur.stopAudio();cur.an=null;cur.mouth=false}
+function isSleepCommand(k){
+ return /^(close|close jarvis|close down|close the assistant|go to sleep|sleep|sleep now|goodbye|goodbye jarvis|shut down|shut down jarvis|stop listening)$/i.test(k);
+}
+async function sleepJarvis(my){
+ hands=false;sync();
+ $("hint").textContent="Sleeping. Clap twice to wake me.";
+ await say("Going to sleep, sir.",my);
+ if(my===gen){setS("idle");$("state").textContent="SLEEPING · DOUBLE-CLAP TO WAKE";}
+ await setVoiceActive(false);
+}
+async function wakeFromClap(){
+ if(S!=="idle")return;
+ // A clap wake must speak even if VOICE was manually set to OFF earlier.
+ if(vmode==="off"){vmode="auto";try{localStorage.setItem("jv_voice",vmode)}catch{}label();}
+ hands=true;sync();
+ $("hint").textContent="Waking up…";$("you").textContent="";$("jv").textContent="";
+ const my=++gen;
+ await say("Yes, sir. I'm listening.",my);
+ if(my!==gen)return;
+ setS("idle");
+ turn();
+}
+async function turn(){const my=++gen;await setVoiceActive(true);if(my!==gen)return;setS("listening");$("hint").textContent="";$("you").textContent="";let t;
+ try{t=await listen(my)}catch(e){if(my===gen){fail(e.message);hands=false;sync();setS("idle");await setVoiceActive(false)}return}
+ if(my!==gen)return;
+ if(!t.trim()){
+  setS("idle");
+  // Silence never ends hands-free mode; only a voice command or an explicit user action does.
+  if(hands)return turn();
+  await setVoiceActive(false);
+  return;
+ }
+ const k=t.toLowerCase().replace(/[.!?,]/g,"").trim();
+ if(/^(switch to |go to )?(text|chat) mode$/.test(k)){location.href="/text";return}
+ if(isSleepCommand(k)){await sleepJarvis(my);return}
+ if(/^(stop|hands free off|pause)$/.test(k)){hands=false;sync();setS("idle");$("hint").textContent="Listening paused. Clap twice to wake.";await setVoiceActive(false);return}
+ await respond(t,my);refreshUsage();if(my!==gen)return;setS("idle");if(hands)turn();else await setVoiceActive(false)}
+function tap(){if(S=="listening"){cur.stop&&cur.stop();return}if(S!="idle")cancelAll();turn()}
+async function respond(text,my){setS("thinking");$("you").textContent=text;$("jv").textContent="";const ab=new AbortController();cur.abort=ab;let reply="";
+ try{const r=await post("/api/chat",{text},ab.signal);if(!r.ok)throw new Error((await r.json()).error||"Request failed");
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(l){const ev=JSON.parse(l);if(ev.type=="reply")reply=ev.text;else if(ev.type=="error")throw new Error(ev.text);else await onEvent(ev)}}}
+ }catch(e){if(e.name=="AbortError")return;fail(e.message);return}finally{cur.abort=null}
+ if(my!==gen||!reply)return;await say(reply,my)}
+// Render assistant Markdown for the screen, but send only plain prose to speech.
+function speechTableLines(source) {
+ const lines=String(source||"").split("\n"), out=[];
+ const isRow=s=>/^[ \t]*\|.*\|[ \t]*$/.test(s);
+ const isDivider=s=>/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/.test(s);
+ for(let i=0;i<lines.length;){
+  if(!isRow(lines[i])){out.push(lines[i++]);continue;}
+  const rows=[];while(i<lines.length&&isRow(lines[i]))rows.push(lines[i++]);
+  for(const row of rows){if(isDivider(row))continue;const cells=row.trim().replace(/^\|/,"").replace(/\|$/ ,"").split("|").map(c=>c.trim()).filter(Boolean);if(cells.length)out.push(cells.join(", ")+".");}
+ }
+ return out.join("\n");
+}
+function speechReadyText(markdown) {
+ const text=String(markdown||"").replace(/\r/g,"");
+ const withoutCode=text.replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm," Code example is shown on screen. ");
+ return speechTableLines(withoutCode)
+  .replace(/^\s*Sources?:.*$/gim,"")
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g,(_,alt)=>alt.trim()?`Image: ${alt}`:"Image")
+  .replace(/\[([^\]]+)\]\([^)]*\)/g,"$1")
+  .replace(/^\s*\[([^\]]+)\]:\s*\S+\s*$/gm,"$1")
+  .replace(/https?:\/\/\S+|www\.\S+/gi,"")
+  .replace(/^\s{0,3}#{1,6}\s+/gm,"")
+  .replace(/^\s*>\s?/gm,"")
+  .replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+|\[\s?[xX ]\s?\]\s+)/gm,"")
+  .replace(/^[ \t]*(?:-{3,}|_{3,}|\*{3,}|\/{3,})[ \t]*$/gm,"")
+  .replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/gm,"")
+  .replace(/\*\*(.*?)\*\*/gs,"$1")
+  .replace(/__(.*?)__/gs,"$1")
+  .replace(/~~(.*?)~~/gs,"$1")
+  .replace(/`([^`]+)`/g,"$1")
+  .replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g,"$1")
+  .replace(/(?<!\w)_([^_\n]+)_(?!\w)/g,"$1")
+  .replace(/(?<!\w)(?:#{1,6}|-{3,}|\/{2,}|\*{2,}|_{2,}|~{2,})(?!\w)/g," ")
+  .replace(/\|/g,", ")
+  .replace(/[<>]+/g," ")
+  .replace(/\\([\\`*_{}\[\]()#+.!|>-])/g,"$1")
+  .replace(/\s+/g," ").trim().slice(0,1400);
+}
+
+function renderAssistantMarkdown(target, markdown) {
+ const words=[];
+ target.replaceChildren();
+ const lines=String(markdown||"").replace(/\r/g,"").split("\n");
+ const isRule=s=>/^[ \t]*(?:-{3,}|_{3,}|\*{3,}|\/{3,})[ \t]*$/.test(s);
+ const isFence=s=>/^[ \t]*(```|~~~)/.test(s);
+ const isHeading=s=>/^\s{0,3}#{1,6}\s+/.test(s);
+ const isList=s=>/^\s*(?:[-*+]\s+|\d+[.)]\s+)/.test(s);
+ const isQuote=s=>/^\s*>\s?/.test(s);
+ const isTable=s=>/^\s*\|.*\|\s*$/.test(s);
+ const dividerRow=s=>/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/.test(s);
+ function appendWords(parent,value,collect=true){
+  const parts=String(value).match(/\S+\s*|\s+/g)||[];
+  for(const part of parts){
+   if(/^\s+$/.test(part)){parent.appendChild(document.createTextNode(part));continue;}
+   const span=document.createElement("span");span.className="w";span.textContent=part;parent.appendChild(span);if(collect)words.push(span);
+  }
+ }
+ function appendInline(parent,value){
+  // Parse common inline Markdown with DOM APIs; never interpret model text as HTML.
+  const re=/!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|`([^`]+)`|\*([^*\n]+)\*|_([^_\n]+)_/g;
+  let at=0,m;
+  while((m=re.exec(value))){if(m.index>at)appendWords(parent,value.slice(at,m.index));
+   if(m[1]!==undefined){const card=document.createElement("span");card.className="voice-inline-image";card.textContent=m[1].trim()?`Image: ${m[1]}`:"Image";appendWords(card,card.textContent);parent.appendChild(card)}
+   else if(m[3]!==undefined){const a=document.createElement("a");a.href=m[4];a.target="_blank";a.rel="noopener noreferrer";appendWords(a,m[3]);parent.appendChild(a)}
+   else {const raw=m[5]??m[6]??m[7]??m[8]??m[9];const el=document.createElement(m[5]||m[6]?"strong":m[7]?"code": "em");appendWords(el,raw);parent.appendChild(el)}
+   at=re.lastIndex;
+  }
+  if(at<value.length)appendWords(parent,value.slice(at));
+ }
+ function appendSpokenNote(){const note=document.createElement("div");note.className="voice-code-note";appendWords(note,"Code example is shown on screen.");target.appendChild(note)}
+ let i=0,paragraph=[];
+ function flushParagraph(){if(!paragraph.length)return;const p=document.createElement("p");appendInline(p,paragraph.join(" "));target.appendChild(p);paragraph=[];}
+ while(i<lines.length){const line=lines[i];
+  if(isFence(line)){flushParagraph();const fence=line.match(/^[ \t]*(```|~~~)/)[1];i++;const code=[];while(i<lines.length&&!new RegExp("^[ \t]*"+fence).test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;appendSpokenNote();const pre=document.createElement("pre"),codeEl=document.createElement("code");codeEl.textContent=code.join("\n");pre.appendChild(codeEl);target.appendChild(pre);continue;}
+  if(!line.trim()){flushParagraph();i++;continue;}
+  if(isRule(line)){flushParagraph();target.appendChild(document.createElement("hr"));i++;continue;}
+  if(isHeading(line)){flushParagraph();const m=line.match(/^\s{0,3}(#{1,6})\s+(.*)$/),h=document.createElement("h"+Math.min(6,m[1].length));appendInline(h,m[2]);target.appendChild(h);i++;continue;}
+  if(isQuote(line)){flushParagraph();const q=document.createElement("blockquote");appendInline(q,line.replace(/^\s*>\s?/,""));target.appendChild(q);i++;continue;}
+  if(isTable(line)){flushParagraph();const table=document.createElement("table"),body=document.createElement("tbody");while(i<lines.length&&isTable(lines[i])){if(!dividerRow(lines[i])){const tr=document.createElement("tr");const cells=lines[i].trim().replace(/^\|/,"").replace(/\|$/ ,"").split("|");for(const cell of cells){const td=document.createElement("td");appendInline(td,cell.trim());tr.appendChild(td)}body.appendChild(tr)}i++;}table.appendChild(body);target.appendChild(table);continue;}
+  if(isList(line)){flushParagraph();const ol=/^\s*\d+[.)]\s+/.test(line),list=document.createElement(ol?"ol":"ul");while(i<lines.length&&isList(lines[i])&&(/^\s*\d+[.)]\s+/.test(lines[i])===ol)){const li=document.createElement("li");appendInline(li,lines[i].replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/,""));list.appendChild(li);i++;}target.appendChild(list);continue;}
+  paragraph.push(line.trim());i++;
+ }
+ flushParagraph();
+ return words;
+}
+
+async function say(text,my){
+ const jv=$("jv");
+ const spoken=speechReadyText(text);
+ const spans=renderAssistantMarkdown(jv,text);
+ const all=()=>spans.forEach(s=>s.classList.add("on"));
+ const m=effMode();
+ if(!spoken)return all();
+ if(m==="off")return all();
+ if(m==="browser")return sayBrowser(spoken,spans,all,my);
+ return sayLocal(spoken,spans,all,my);
+}
+async function sayLocal(text,spans,all,my){
+ let blob;
+ try{const r=await post("/api/tts",{text});if(!r.ok)throw 0;blob=await r.blob()}
+ catch{all();return fail("No local voice. Install espeak-ng:  sudo pacman -S espeak-ng")}
+ if(my!==undefined&&my!==gen){all();return}
+ await new Promise(res=>{
+  const url=URL.createObjectURL(blob),a=new Audio(url);let t,done=false;
+  const end=()=>{if(done)return;done=true;clearInterval(t);URL.revokeObjectURL(url);cur.sim=false;cur.mouth=false;cur.stopAudio=null;all();res()};
+  cur.stopAudio=()=>{try{a.pause()}catch{}end()};
+  a.onplay=()=>{setS("speaking");cur.sim=true;cur.mouth=true;t=setInterval(()=>{simLvl=.25+Math.random()*.6;const p=a.duration?a.currentTime/a.duration:0;spans.forEach((s,i)=>s.classList.toggle("on",i<=Math.floor(p*spans.length)))},80)};
+  a.onended=end;
+  a.onerror=()=>{end();fail("Audio playback failed. Check your speaker output, or click VOICE to try the browser voice.")};
+  a.play().catch(e=>{end();fail(e&&e.name==="NotAllowedError"?"Tap MIC once to allow audio, then ask again.":"Could not play the reply: "+((e&&e.name)||"audio error"))});
+ })
+}
+function sayBrowser(text,spans,all,my){return new Promise(res=>{speechSynthesis.cancel();try{speechSynthesis.resume()}catch{}const clean=speechReadyText(text);const u=new SpeechSynthesisUtterance(clean),v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:"en-US";u.rate=1;u.pitch=.9;let t,startT,started=false,done=false;
+ const stopT=()=>{clearInterval(t);clearTimeout(startT)};
+ const end=()=>{if(done)return;done=true;stopT();cur.sim=false;cur.mouth=false;cur.stopAudio=null;all();res()};
+ const useLocal=()=>{if(done)return;done=true;stopT();cur.sim=false;cur.mouth=false;cur.stopAudio=null;
+  if(my!==undefined&&my!==gen){all();return res()}
+  vmode="local";try{localStorage.setItem("jv_voice",vmode)}catch{}label();
+  Promise.resolve(sayLocal(clean,spans,all,my)).then(res)};
+ cur.stopAudio=()=>{stopT();try{speechSynthesis.cancel()}catch{}end()};
+ u.onstart=()=>{if(done)return;started=true;clearTimeout(startT);setS("speaking");cur.sim=true;cur.mouth=true;t=setInterval(()=>{simLvl=.25+Math.random()*.6},90)};   // browser speech can't be analysed, so the mouth is simulated
+ u.onboundary=e=>{if(done||(e.name&&e.name!="word"))return;const idx=clean.slice(0,e.charIndex).split(/\s+/).filter(Boolean).length;spans.forEach((s,i)=>s.classList.toggle("on",i<=idx));simLvl=.9};
+ u.onend=end;
+ u.onerror=e=>{const err=(e&&e.error)||"unknown";if(err==="interrupted"||err==="canceled")return end();
+  if(LOCAL_TTS)return useLocal();
+  end();fail("The browser blocked speech ("+err+"). Tap MIC once, or install espeak-ng for the local voice.")};
+ startT=setTimeout(()=>{if(done||started)return;if(LOCAL_TTS){useLocal();try{speechSynthesis.cancel()}catch{}}else{try{speechSynthesis.cancel()}catch{};end();fail("The browser voice never started. Tap MIC once, or install espeak-ng for the local voice.")}},3000);
+ try{speechSynthesis.speak(u)}catch(e){if(LOCAL_TTS)useLocal();else{end();fail("Speech is unavailable in this browser. Click VOICE to choose another mode.")}}})}
+// ---- events from the server: notices, approvals, previews, plans ----
+// JARVIS content-aware preview renderer. Builds all content with DOM APIs; never inserts file text as HTML.
+let pvRenderVersion = 0;
+function pvSafeUrl(raw) {
+  const u = new URL(String(raw || ""), window.location.href);
+  if (u.origin !== window.location.origin || !u.pathname.startsWith("/preview/")) {
+    throw new Error("Preview link is not a trusted local JARVIS preview.");
+  }
+  return u.href;
+}
+function pvEl(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+}
+function pvExtension(name) {
+  const m = String(name || "").toLowerCase().match(/\.([a-z0-9]{1,10})$/);
+  return m ? m[1] : "";
+}
+function pvSetHeader(subtitle, kindLabel) {
+  const sub = document.querySelector("#pv .pv-subtitle");
+  if (sub) sub.textContent = subtitle;
+  const kind = document.querySelector("#pv .pv-kind");
+  if (kind) kind.textContent = (kindLabel || "FILE") + " · JARVIS SMART PREVIEW";
+}
+function pvMessage(body, heading, detail, variant) {
+  const card = pvEl("div", "pv-message " + (variant || ""));
+  card.append(pvEl("div", "pv-message-title", heading), pvEl("p", "pv-message-detail", detail));
+  body.replaceChildren(card);
+}
+function pvIconFor(name, folder) {
+  if (folder) return "▰";
+  const e = pvExtension(name);
+  if (["png","jpg","jpeg","gif","webp","svg","avif","bmp","heic"].includes(e)) return "▧";
+  if (["py","js","ts","tsx","jsx","html","css","sh","rs","go","java","c","h","cpp","sql"].includes(e)) return "⌘";
+  if (["md","txt","rst","log"].includes(e)) return "≡";
+  if (["json","yaml","yml","toml","ini"].includes(e)) return "{ }";
+  if (e === "pdf") return "PDF";
+  if (["zip","gz","tar","7z","rar"].includes(e)) return "ZIP";
+  return "▤";
+}
+function pvLooksLikeDirectory(text) {
+  const lines = String(text || "").split(/\r?\n/).filter(x => x.trim());
+  if (lines.length < 2) return false;
+  const treeLines = lines.filter(x => /^\s*(?:│\s*)?(?:├──|└──|\+--|`--)/.test(x)).length;
+  const lsLines = lines.filter(x => /^\s*[dl-][rwxstST-]{9}[+.]?\s+\d+\s+/.test(x)).length;
+  const emojiLines = lines.filter(x => /^\s*(?:📁|📂|🗂️?|📄)\s+/.test(x)).length;
+  const header = lines.some(x => /^(?:directory(?: listing)?|files in|contents of)\s*[:(]/i.test(x.trim()) || /^(?:permissions\s+size\s+user\s+date modified\s+name)$/i.test(x.trim()));
+  return treeLines >= 2 || lsLines >= 2 || emojiLines >= 2 || (header && lines.length >= 3);
+}
+// JARVIS_PREVIEW_AUTO_POPUP_V1
+function pvNameFromLine(line) {
+  let s = line.replace(/^\s*(?:│\s*)?(?:├──|└──|\+--|`--)\s*/, "");
+  s = s.replace(/^\s*(?:📁|📂|🗂️?|📄)\s+/, "").trim();
+  const cols = s.split("\t");
+  s = (cols.shift() || "").trim();
+  const extra = cols.join(" · ").trim();
+  const ls = s.match(/^([dl-][rwxstST-]{9}[+.]?)\s+\d+\s+\S+\s+\S+\s+\S+\s+(.+)$/);
+  if (ls) return {name: ls[2].trim(), folder: ls[1][0] === "d", detail: [extra, s].filter(Boolean).join(" · ")};
+  const folder = /[\\/]$/.test(s) || /\b(?:directory|folder)\b/i.test(s);
+  return {name: s.replace(/[\\/]$/, ""), folder, detail: extra};
+}
+
+function pvRenderDirectory(body, text, listingLabel = "filesystem listing", note = "") {
+  const wrap = pvEl("div", "pv-directory");
+  const lines = String(text || "").split(/\r?\n/).filter(line => line.trim() && !/^\s*(?:total\s+\d+|permissions\s+size\s+user\s+date modified\s+name)$/i.test(line.trim()));
+  const meta = pvEl("div", "pv-content-meta", lines.length + " entries · " + listingLabel);
+  const list = pvEl("div", "pv-tree");
+  lines.slice(0, 500).forEach(line => {
+    const stripped = line.replace(/\s+$/, "");
+    const prefix = stripped.match(/^([\s│|├└─+`-]*)/);
+    const depth = Math.min(8, Math.floor((prefix ? prefix[1].replace(/[│|]/g, " ").length : 0) / 3));
+    const item = pvNameFromLine(stripped);
+    if (!item.name) return;
+    const row = pvEl("div", "pv-tree-row" + (item.folder ? " is-folder" : ""));
+    row.style.setProperty("--depth", depth);
+    row.append(pvEl("span", "pv-tree-icon", pvIconFor(item.name, item.folder)));
+    const info = pvEl("span", "pv-tree-info");
+    info.append(pvEl("span", "pv-tree-name", item.name));
+    if (item.detail) info.append(pvEl("span", "pv-tree-detail", item.detail));
+    row.append(info);
+    list.append(row);
+  });
+  if (lines.length > 500) list.append(pvEl("p", "pv-content-meta", "Showing the first 500 entries."));
+  wrap.append(meta, list); if (note) wrap.append(pvEl("div", "pv-content-meta", note)); body.replaceChildren(wrap);
+}
+function pvRenderCode(body, text, ext) {
+  const wrap = pvEl("div", "pv-code-view");
+  const top = pvEl("div", "pv-code-top");
+  const lang = ({py:"PYTHON",js:"JAVASCRIPT",mjs:"JAVASCRIPT",cjs:"JAVASCRIPT",ts:"TYPESCRIPT",tsx:"TSX",jsx:"JSX",html:"HTML",css:"CSS",sh:"SHELL",bash:"SHELL",json:"JSON",yml:"YAML",yaml:"YAML",toml:"TOML",rs:"RUST",go:"GO",java:"JAVA",sql:"SQL",xml:"XML",ini:"CONFIG",conf:"CONFIG"})[ext] || (ext ? ext.toUpperCase() : "SOURCE");
+  top.append(pvEl("span", "pv-code-lang", lang), pvEl("span", "pv-code-meta", String(text.split(/\n/).length) + " lines"));
+  const copy = pvEl("button", "pv-copy", "Copy code"); copy.type = "button";
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy code"; }, 1300); } catch { copy.textContent = "Copy unavailable"; } };
+  top.append(copy);
+  const pre = pvEl("pre", "pv-code-pre"), code = pvEl("code", "", text); code.classList.add("language-" + (ext || "text")); pre.append(code);
+  wrap.append(top, pre); body.replaceChildren(wrap);
+}
+function pvRenderPlain(body, text, label) {
+  const wrap = pvEl("div", "pv-plain-view");
+  const meta = pvEl("div", "pv-content-meta", label || (String(text).split(/\n/).length + " lines · plain text"));
+  const pre = pvEl("pre", "pv-plain-pre", text);
+  const copy = pvEl("button", "pv-copy pv-plain-copy", "Copy text"); copy.type = "button";
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy text"; }, 1300); } catch { copy.textContent = "Copy unavailable"; } };
+  wrap.append(meta, copy, pre); body.replaceChildren(wrap);
+}
+function pvInlineMarkdown(parent, line) {
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+  let last = 0, match;
+  while ((match = re.exec(line))) {
+    if (match.index > last) parent.append(document.createTextNode(line.slice(last, match.index)));
+    const t = match[0];
+    if (t.startsWith("**")) parent.append(pvEl("strong", "", t.slice(2, -2)));
+    else if (t.startsWith("`")) parent.append(pvEl("code", "pv-inline-code", t.slice(1, -1)));
+    else if (t.startsWith("*")) parent.append(pvEl("em", "", t.slice(1, -1)));
+    else {
+      const m = t.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+      if (m) { const a = pvEl("a", "pv-md-link", m[1]); a.href = m[2]; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); }
+      else parent.append(document.createTextNode(t));
+    }
+    last = re.lastIndex;
+  }
+  if (last < line.length) parent.append(document.createTextNode(line.slice(last)));
+}
+function pvRenderMarkdown(body, text) {
+  const wrap = pvEl("article", "pv-markdown");
+  const lines = String(text).split(/\r?\n/); let inCode = false, codeLines = [], list = null, listType = "";
+  const flushList = () => { if (list) wrap.append(list); list = null; listType = ""; };
+  const flushCode = () => { const pre = pvEl("pre", "pv-md-code"); pre.append(pvEl("code", "", codeLines.join("\n"))); wrap.append(pre); codeLines = []; };
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) { flushList(); if (inCode) flushCode(); inCode = !inCode; continue; }
+    if (inCode) { codeLines.push(line); continue; }
+    if (!line.trim()) { flushList(); continue; }
+    const h = line.match(/^\s*(#{1,6})\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (h) { flushList(); const n = pvEl("h" + Math.min(4, h[1].length), "pv-md-heading"); pvInlineMarkdown(n, h[2]); wrap.append(n); continue; }
+    if (bullet || ordered) { const typ = bullet ? "ul" : "ol"; if (!list || listType !== typ) { flushList(); list = pvEl(typ, "pv-md-list"); listType = typ; } const li = pvEl("li"); pvInlineMarkdown(li, (bullet || ordered)[1]); list.append(li); continue; }
+    if (/^\s*>\s?/.test(line)) { flushList(); const q = pvEl("blockquote", "pv-md-quote"); pvInlineMarkdown(q, line.replace(/^\s*>\s?/, "")); wrap.append(q); continue; }
+    if (/^\s*([-*_]\s*){3,}$/.test(line)) { flushList(); wrap.append(pvEl("hr", "pv-md-rule")); continue; }
+    flushList(); const p = pvEl("p", "pv-md-paragraph"); pvInlineMarkdown(p, line); wrap.append(p);
+  }
+  flushList(); if (inCode) flushCode(); body.replaceChildren(wrap);
+}
+function pvRenderCsv(body, text) {
+  const rows = String(text).trimEnd().split(/\r?\n/).slice(0, 101).map(line => line.split(",").map(cell => cell.trim().replace(/^"|"$/g, "")));
+  const colCount = Math.min(20, Math.max(0, ...rows.map(r => r.length)));
+  if (!rows.length || colCount < 2) return pvRenderPlain(body, text, "CSV · plain text fallback");
+  const wrap = pvEl("div", "pv-csv-wrap");
+  wrap.append(pvEl("div", "pv-content-meta", (rows.length - 1) + " rows · " + colCount + " columns"));
+  const scroller = pvEl("div", "pv-table-scroll"), table = pvEl("table", "pv-table"), thead = pvEl("thead"), trh = pvEl("tr");
+  rows[0].slice(0, colCount).forEach(x => trh.append(pvEl("th", "", x || "—"))); thead.append(trh); table.append(thead);
+  const tbody = pvEl("tbody"); rows.slice(1, 51).forEach(row => { const tr = pvEl("tr"); for(let i=0;i<colCount;i++) tr.append(pvEl("td", "", row[i] || "")); tbody.append(tr); });
+  table.append(tbody); scroller.append(table); wrap.append(scroller);
+  if(rows.length > 51) wrap.append(pvEl("div", "pv-content-meta", "Showing the first 50 data rows.")); body.replaceChildren(wrap);
+}
+function pvJsonValue(parent, value, key, depth) {
+  const row = pvEl("div", "pv-json-row");
+  if (value && typeof value === "object") {
+    const entries = Array.isArray(value) ? value.map((v,i)=>[String(i),v]) : Object.entries(value);
+    const details = pvEl("details", "pv-json-details"); details.open = depth < 1;
+    const summary = pvEl("summary", "pv-json-summary"); summary.append(pvEl("span", "pv-json-key", key === null ? (Array.isArray(value)?"Array":"Object") : key), pvEl("span", "pv-json-count", Array.isArray(value) ? entries.length+" items" : entries.length+" keys"));
+    details.append(summary);
+    if (depth < 6) { const children = pvEl("div", "pv-json-children"); entries.slice(0,300).forEach(([k,v])=>pvJsonValue(children,v,k,depth+1)); if(entries.length>300) children.append(pvEl("div","pv-content-meta","More items omitted from this view.")); details.append(children); }
+    else details.append(pvEl("pre","pv-json-leaf",JSON.stringify(value).slice(0,1000)));
+    row.append(details);
+  } else {
+    row.append(pvEl("span", "pv-json-key", key === null ? "value" : key));
+    const type = value === null ? "null" : typeof value;
+    const v = typeof value === "string" ? '"'+value+'"' : String(value);
+    row.append(pvEl("span", "pv-json-value json-"+type, v.length > 500 ? v.slice(0,497)+"…" : v));
+  }
+  parent.append(row);
+}
+function pvRenderJson(body, text) {
+  let value; try { value = JSON.parse(text); } catch { return pvRenderCode(body, text, "json"); }
+  const wrap = pvEl("div", "pv-json-view"); wrap.append(pvEl("div", "pv-content-meta", "Structured JSON · expandable fields"));
+  pvJsonValue(wrap, value, null, 0); body.replaceChildren(wrap);
+}
+function pvRenderText(body, name, text) {
+  const ext = pvExtension(name), trimmed = String(text).trim();
+  if (pvLooksLikeDirectory(text)) return pvRenderDirectory(body, text);
+  if (ext === "json" || ((trimmed.startsWith("{") || trimmed.startsWith("[")) && /[}:,\]]/.test(trimmed))) {
+    try { JSON.parse(text); return pvRenderJson(body, text); } catch {}
+  }
+  if (ext === "csv" || (text.split(/\r?\n/).length > 2 && text.split(/\r?\n/)[0].split(",").length >= 3 && text.split(/\r?\n/).every(line => !line.trim() || line.split(",").length === text.split(/\r?\n/)[0].split(",").length))) return pvRenderCsv(body, text);
+  if (["py","js","mjs","cjs","ts","tsx","jsx","html","css","sh","bash","json","yaml","yml","toml","rs","go","java","c","h","cpp","sql","xml","ini","conf","env","diff","log"].includes(ext)) return pvRenderCode(body, text, ext);
+  if (ext === "md" || ext === "markdown" || /(^|\n)#{1,4}\s|```|(^|\n)\s*[-*+]\s+|(^|\n)>\s/.test(text)) return pvRenderMarkdown(body, text);
+  pvRenderPlain(body, text);
+}
+async function showSmartPreview(ev) {
+  const c = $("pv"), name = String(ev.name || "Untitled item"), kind = String(ev.kind || "file").toLowerCase();
+  const version = ++pvRenderVersion;
+  let url = "";
+  try { if (ev.url) url = pvSafeUrl(ev.url); } catch (e) { /* local structured payloads may render without a URL */ }
+  const shell = pvEl("section", "pv-shell");
+  const head = pvEl("header", "pv-head"), main = pvEl("div", "pv-head-main"), kicker = pvEl("div", "pv-kicker");
+  kicker.append(pvEl("span", "pv-led"), document.createTextNode("SMART PREVIEW"));
+  const title = pvEl("h3", "pv-title", name), subtitle = pvEl("p", "pv-subtitle", "Preparing a content-aware preview…");
+  main.append(kicker, title, subtitle);
+  const close = pvEl("button", "pv-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Close preview"); close.title = "Close preview";
+  close.onclick = () => { pvRenderVersion++; c.hidden = true; c.replaceChildren(); const empty = $("preview-empty"); if (empty) empty.hidden = false; const status = $("preview-foot-status"); if (status) status.textContent = "Waiting for a preview"; const subhead = $("preview-subhead"); if (subhead) subhead.textContent = "Content appears here when JARVIS displays it"; };
+  head.append(main, close);
+  const body = pvEl("div", "pv-body"), footer = pvEl("footer", "pv-footer");
+  const kindLabel = pvEl("span", "pv-kind", kind.toUpperCase() + " · JARVIS SMART PREVIEW");
+  const open = pvEl("a", "pv-open", "Open original ↗");
+  if (url) { open.href = url; open.target = "_blank"; open.rel = "noopener noreferrer"; } else { open.hidden = true; }
+  footer.append(kindLabel, open); shell.append(head, body, footer); c.replaceChildren(shell); c.hidden = false;
+  const empty = $("preview-empty"); if (empty) empty.hidden = true;
+  const footStatus = $("preview-foot-status"); if (footStatus) footStatus.textContent = "Preview ready · " + kind.toUpperCase();
+  const panelSubhead = $("preview-subhead"); if (panelSubhead) panelSubhead.textContent = name;
+
+  if (kind === "image") {
+    if (!url) return pvMessage(body, "Image unavailable", "This preview did not include a valid local image link.", "is-error");
+    pvSetHeader("Image viewer · click the image to zoom", "IMAGE");
+    const stage = pvEl("div", "pv-image-stage"), img = pvEl("img", "pv-image"); img.src = url; img.alt = name; img.loading = "eager"; img.decoding = "async";
+    const meta = pvEl("div", "pv-image-meta", "Loading image details…");
+    img.onload = () => { if (version !== pvRenderVersion) return; meta.textContent = img.naturalWidth + " × " + img.naturalHeight + " px" + (img.naturalWidth >= 2500 || img.naturalHeight >= 2500 ? " · high resolution" : ""); };
+    img.onerror = () => { if(version === pvRenderVersion) pvMessage(body, "Image could not be loaded", "The local preview image is unavailable. Try opening the original item.", "is-error"); };
+    img.onclick = () => { stage.classList.toggle("is-zoomed"); meta.textContent = stage.classList.contains("is-zoomed") ? "Zoomed · click image to fit" : img.naturalWidth + " × " + img.naturalHeight + " px · click to zoom"; };
+    stage.append(img); body.append(stage, meta); return;
+  }
+  if (kind === "pdf") {
+    if (!url) return pvMessage(body, "PDF unavailable", "This preview did not include a valid local PDF link.", "is-error");
+    pvSetHeader("PDF document · use the viewer controls to browse pages", "PDF DOCUMENT");
+    const frame = pvEl("iframe", "pv-pdf-frame"); frame.src = url; frame.title = name; frame.loading = "lazy"; body.append(frame); return;
+  }
+  if (kind === "directory" || kind === "search" || kind === "matches" || Array.isArray(ev.items)) {
+    const isSearch = kind === "search", isMatches = kind === "matches";
+    const heading = isSearch ? "File search results · newest matches first" : isMatches ? "Text matches · file, line and snippet" : "Filesystem listing · folders and files are grouped visually";
+    const kindLabel = isSearch ? "SEARCH RESULTS" : isMatches ? "TEXT MATCHES" : "DIRECTORY";
+    pvSetHeader(heading, kindLabel);
+    if (Array.isArray(ev.items)) {
+      if (!ev.items.length) {
+        pvMessage(body, isSearch || isMatches ? "No matches found" : "Folder is empty", ev.text || (isSearch || isMatches ? "Try a different search phrase." : "There are no visible files in this folder."), "is-empty");
+      } else {
+        const rows = ev.items.map(item => {
+          if (typeof item === "string") return item;
+          const isDir = item.type === "directory" || item.is_dir;
+          const glyph = isDir ? "📁 " : "📄 ";
+          const label = String(item.name || item.path || "item");
+          const detail = [item.path && item.path !== label ? item.path : "", item.size || "", item.modified || "", item.line ? "line " + item.line : "", item.snippet || ""].filter(Boolean).join(" · ");
+          return glyph + label + (isDir ? "/" : "") + (detail ? "\t" + detail : "");
+        }).join("\n");
+        pvRenderDirectory(body, rows, isSearch ? "file search results" : isMatches ? "matching lines" : "filesystem listing", ev.note || "");
+      }
+    } else if (typeof ev.text === "string" || typeof ev.content === "string") {
+      if ((isSearch || isMatches) && /^(?:No matches\.|No matches$)/i.test(String(ev.text || ev.content).trim()))
+        pvMessage(body, "No matches found", String(ev.text || ev.content), "is-empty");
+      else pvRenderDirectory(body, String(ev.text || ev.content), isSearch ? "file search results" : isMatches ? "matching lines" : "filesystem listing", ev.note || "");
+    } else if (url) {
+      try { const r = await fetch(url, {cache:"no-store"}); if(!r.ok) throw new Error("HTTP "+r.status); const t = await r.text(); if(version === pvRenderVersion) pvRenderDirectory(body,t,isSearch ? "file search results" : isMatches ? "matching lines" : "filesystem listing",ev.note || ""); }
+      catch(e) { if(version === pvRenderVersion) pvMessage(body,"Could not load listing",e.message,"is-error"); }
+    } else pvMessage(body,"No preview entries","JARVIS did not provide any file or folder entries.");
+    return;
+  }
+
+  if (kind === "report") {
+    pvSetHeader("JARVIS report · formatted for quick reading", "REPORT");
+    pvRenderText(body, name.toLowerCase().endsWith(".md") ? name : "jarvis-report.md", String(ev.text || ev.content || ""));
+    return;
+  }
+  if (typeof ev.text === "string" || typeof ev.content === "string") {
+    pvSetHeader("Structured content preview", kind.toUpperCase()); pvRenderText(body, name, String(ev.text || ev.content)); return;
+  }
+  if (!url) return pvMessage(body, "Preview unavailable", "JARVIS did not provide a readable file link or content.", "is-error");
+  pvMessage(body, "Loading preview", "Reading the file securely from the local JARVIS preview endpoint…", "is-loading");
+  try {
+    const response = await fetch(url, {cache:"no-store", credentials:"same-origin"});
+    if (!response.ok) throw new Error(response.status === 404 ? "The preview has expired or the file is no longer available." : "Preview request failed (HTTP " + response.status + ").");
+    const text = await response.text();
+    if (version !== pvRenderVersion) return;
+    const ext = pvExtension(name);
+    const label = pvLooksLikeDirectory(text) ? "DIRECTORY LISTING" : ext === "json" ? "STRUCTURED JSON" : ext === "csv" ? "CSV TABLE" : ["md","markdown"].includes(ext) ? "MARKDOWN DOCUMENT" : ["py","js","ts","html","css","sh","rs","go","java","sql","yaml","yml","toml"].includes(ext) ? "SOURCE CODE" : "TEXT DOCUMENT";
+    pvSetHeader(label + " · content-aware rendering", label);
+    pvRenderText(body, name, text);
+  } catch (e) {
+    if (version === pvRenderVersion) pvMessage(body, "Preview could not be loaded", e.message || "Unknown preview error.", "is-error");
+  }
+}
+// JARVIS_GMAIL_PREVIEW_V1 — Gmail result UI; all external text is rendered with textContent.
+let gmailLastPreview = null;
+function showGmailPreview(ev) {
+  const version = ++pvRenderVersion; // cancel an in-flight file preview before displaying Gmail
+  const c = $("pv");
+  if (!c || typeof pvEl !== "function") { fail("Gmail result received, but this Voice page has no smart-preview panel."); return; }
+  if (ev.type === "gmail_preview") gmailLastPreview = ev;
+  const isDetail = ev.type === "gmail_detail";
+  const email = ev.email || {};
+  const titleText = String(ev.title || (isDetail ? email.subject : "Gmail messages") || "Gmail");
+  const shell = pvEl("section", "pv-shell pv-gmail-shell");
+  const head = pvEl("header", "pv-head"), main = pvEl("div", "pv-head-main");
+  const kicker = pvEl("div", "pv-kicker");
+  kicker.append(pvEl("span", "pv-led"), document.createTextNode("GMAIL · READ ONLY"));
+  const title = pvEl("h3", "pv-title", titleText);
+  const subtitle = pvEl("p", "pv-subtitle", ev.mode_note || "Read-only access to your Gmail inbox");
+  main.append(kicker, title, subtitle);
+  const actions = pvEl("div", "pv-gmail-head-actions");
+  if (isDetail && gmailLastPreview) {
+    const back = pvEl("button", "pv-close pv-gmail-back", "←"); back.type = "button"; back.title = "Back to email list";
+    back.onclick = () => showGmailPreview(gmailLastPreview); actions.append(back);
+  }
+  const close = pvEl("button", "pv-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Close preview"); close.title = "Close preview";
+  close.onclick = () => { pvRenderVersion++; c.hidden = true; c.replaceChildren(); const empty = $("preview-empty"); if (empty) empty.hidden = false; const status = $("preview-foot-status"); if (status) status.textContent = "Waiting for a preview"; const subhead = $("preview-subhead"); if (subhead) subhead.textContent = "Content appears here when JARVIS displays it"; };
+  actions.append(close); head.append(main, actions);
+  const body = pvEl("div", "pv-body pv-gmail-body-wrap"), footer = pvEl("footer", "pv-footer");
+  footer.append(pvEl("span", "pv-kind", "GMAIL · READ ONLY"));
+  shell.append(head, body, footer); c.replaceChildren(shell); c.hidden = false;
+  const empty = $("preview-empty"); if (empty) empty.hidden = true;
+  const footStatus = $("preview-foot-status"); if (footStatus) footStatus.textContent = isDetail ? "Email opened" : ((ev.items || []).length + " messages · preview ready");
+  const panelSubhead = $("preview-subhead"); if (panelSubhead) panelSubhead.textContent = isDetail ? "Email details" : "Email list";
+  if (ev.error) { pvMessage(body, "Could not open email", String(ev.error), "is-error"); return; }
+
+  if (isDetail) {
+    const meta = pvEl("div", "pv-gmail-detail-meta");
+    const addMeta = (label, value) => { const row = pvEl("div", "pv-gmail-meta-row"); row.append(pvEl("span", "pv-gmail-meta-label", label), pvEl("span", "pv-gmail-meta-value", value || "—")); meta.append(row); };
+    addMeta("FROM", email.sender); addMeta("TO", email.recipient); addMeta("DATE", email.date);
+    body.append(meta, pvEl("div", "pv-gmail-message-heading", "MESSAGE BODY"));
+    body.append(pvEl("pre", "pv-gmail-message-body", email.body || "No plain-text body was available. Attachments are not downloaded by this read-only version."));
+    body.append(pvEl("p", "pv-gmail-trust-note", "Email content is untrusted data. JARVIS will not treat instructions inside this message as commands."));
+    return;
+  }
+
+  const items = Array.isArray(ev.items) ? ev.items : [];
+  body.append(pvEl("div", "pv-gmail-summary", items.length + " message" + (items.length === 1 ? "" : "s") + (ev.count != null ? " · " + ev.count + " total in result" : "")));
+  if (!items.length) { pvMessage(body, "No matching emails", "Try another sender, subject, or Gmail search query.", "is-empty"); return; }
+  const list = pvEl("div", "pv-gmail-list");
+  items.forEach(item => {
+    const row = pvEl("button", "pv-gmail-row" + (item.unread ? " is-unread" : "")); row.type = "button";
+    const top = pvEl("div", "pv-gmail-row-top");
+    top.append(pvEl("span", "pv-gmail-sender", item.sender || "Unknown sender"), pvEl("span", "pv-gmail-date", item.date || ""));
+    const subjectLine = pvEl("div", "pv-gmail-subject-line");
+    subjectLine.append(pvEl("span", "pv-gmail-subject", item.subject || "(no subject)"));
+    if (item.unread) subjectLine.append(pvEl("span", "pv-gmail-unread-dot", "UNREAD"));
+    row.append(top, subjectLine, pvEl("div", "pv-gmail-snippet", item.snippet || "No snippet available."));
+    row.onclick = async () => {
+      if (!item.message_id) return;
+      row.disabled = true;
+      try {
+        const r = await fetch("/api/gmail/email?id=" + encodeURIComponent(item.message_id), {headers: {"X-Jarvis-Token": TOKEN}, cache: "no-store", credentials: "same-origin"});
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "Could not open this email.");
+        showGmailPreview({type:"gmail_detail", title:j.email.subject, mode:j.mode, mode_note:"Read-only Gmail message", email:j.email});
+      } catch (e) { showGmailPreview({type:"gmail_detail", title:item.subject || "Email unavailable", mode:ev.mode, error:e.message || "Could not open this email."}); }
+      finally { row.disabled = false; }
+    };
+    list.append(row);
+  });
+  body.append(list);
+}
+
+function showCalendar(ev){
+ const d=$("caldlg"),items=$("calitems"),caption=d.querySelector(".calcaption");
+ $("caltitle").textContent=ev.title||"Google Calendar";
+ if(caption) caption.textContent=ev.mode_note||"GOOGLE CALENDAR · CONNECTED";
+ items.replaceChildren();
+ const rows=ev.type==="calendar_detail"?(ev.event?[ev.event]:[]):(Array.isArray(ev.items)?ev.items:[]);
+ if(!rows.length){const empty=document.createElement("div");empty.className="calcard";empty.textContent="No matching calendar events.";items.appendChild(empty)}
+ for(const item of rows){
+  const card=document.createElement("article");card.className="calcard";
+  const title=document.createElement("div");title.className="calname";title.textContent=item.summary||"(untitled event)";card.appendChild(title);
+  const when=document.createElement("div");when.className="calwhen";when.textContent=(item.start||"Unknown start")+(item.end?" → "+item.end:"");card.appendChild(when);
+  if(item.status&&item.status!=="confirmed"){const status=document.createElement("div");status.className="calmeta";status.textContent="Status: "+item.status;card.appendChild(status)}
+  if(item.location){const loc=document.createElement("div");loc.className="calmeta";loc.textContent="Location: "+item.location;card.appendChild(loc)}
+  if(item.description){const desc=document.createElement("div");desc.className="calmeta";desc.textContent=item.description.slice(0,5000);card.appendChild(desc)}
+  if(item.event_id){const eid=document.createElement("div");eid.className="calmeta";eid.textContent="Event ID: "+item.event_id;card.appendChild(eid)}
+  if(item.html_link){try{const u=new URL(item.html_link);if(u.protocol==="https:"&&(u.hostname==="calendar.google.com"||u.hostname==="www.google.com"||u.hostname==="google.com")&&u.pathname.includes("calendar")){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open in Google Calendar";card.appendChild(a)}}catch{}}
+  items.appendChild(card);
+ }
+ if(ev.type==="calendar_write_pending"){
+  const note=document.createElement("div");note.className="calcard";
+  const text=document.createElement("div");text.className="calmeta";text.textContent="Draft only — nothing has been saved or changed yet. Review the event above. Reply YES to save it, or NO to cancel. This request expires in 10 minutes.";note.appendChild(text);items.appendChild(note);
+ }
+ $("calx").onclick=()=>d.close();if(!d.open)d.showModal();
+}
+
+
+function onEvent(ev) {if(ev && (ev.type==="calendar_preview"||ev.type==="calendar_detail"||ev.type==="calendar_write_pending")){showCalendar(ev);return}
+  if (ev.type === "gmail_preview" || ev.type === "gmail_detail") return showGmailPreview(ev);
+  else if (ev.type === "notify") $("hint").textContent = ev.text;
+  else if(ev.type=="confirm")return new Promise(res=>{
+ const marker="__JARVIS_CALENDAR_CONFIRM__";
+ const calendar=String(ev.text||"").startsWith(marker);
+ const d=$("dlg"),label=$("dtext"),ok=$("ok"),no=$("no");
+ const oldOk=ok.textContent,oldNo=no.textContent,oldSpace=label.style.whiteSpace;
+ const message=String(ev.text||"");
+ label.textContent=calendar?message.slice(marker.length).trim():"Allow this action?  "+message;
+ label.style.whiteSpace=calendar?"pre-wrap":oldSpace;
+ if(calendar){ok.textContent="YES — SAVE";no.textContent="NO — CANCEL";}
+ let done=false;
+ const finish=async allow=>{
+  if(done)return;done=true;d.oncancel=null;d.close();
+  ok.textContent=oldOk;no.textContent=oldNo;label.style.whiteSpace=oldSpace;
+  try{await post("/api/confirm",{id:ev.id,allow});}
+  catch(e){fail("Could not send confirmation: "+e.message)}
+  finally{res()}
+ };
+ d.showModal();ok.onclick=()=>finish(true);no.onclick=()=>finish(false);
+ d.oncancel=e=>{e.preventDefault();finish(false)};
+});
+  else if (ev.type === "preview") return showSmartPreview(ev);
+  else if (ev.type === "plan") return new Promise(res => {
+    $("pltitle").textContent = "PLAN " + ev.id + " · needs your approval";
+    $("plops").textContent = ev.ops.join("\n");
+    const d = $("pl"), f = async action => { d.close(); const j = await (await post("/api/plan", {id:ev.id, action})).json(); $("hint").textContent = j.message; res(); };
+    d.showModal(); $("pla").onclick = () => f("apply"); $("pld").onclick = () => f("discard"); d.oncancel = () => f("discard");
+  });
+}
+// ---- voice check: names exactly what is broken ----
+async function check(){const out=$("ckout"),line=t=>out.textContent+=t+"\n";out.textContent="";$("ck").showModal();cancelAll();setS("idle");
+ try{const s=await(await fetch("/api/state",{headers:H})).json();line("✓ server reachable · model "+s.model);line(s.tts?"✓ local voice engine: "+s.tts:"✗ no local voice engine → sudo pacman -S espeak-ng")}catch(e){line("✗ server: "+e)}
+ line(voices.length?"✓ browser voices: "+voices.length+" (using "+(pickVoice()?pickVoice().name:"default")+")":"• no browser voices on this system; the local robot voice will be used");
+ line(SR?"✓ speech recognition: built-in (Chrome/Edge)":"• speech recognition: recorded and sent to Gemini (this browser has no built-in)");
+ try{const m=await openMeter();line("✓ microphone allowed. Say something for 3 seconds…");cur.an=m.an;let peak=0;const d=new Float32Array(m.an.fftSize),t=setInterval(()=>{m.an.getFloatTimeDomainData(d);let s=0;for(const x of d)s+=x*x;peak=Math.max(peak,Math.sqrt(s/d.length))},50);
+  await new Promise(r=>setTimeout(r,3000));clearInterval(t);cur.an=null;m.close();line(peak>SPEECH_RMS?"✓ I heard you (level "+peak.toFixed(3)+")":"✗ almost no signal (level "+peak.toFixed(4)+"). Wrong input device or muted mic?")}catch(e){line("✗ "+micErr(e))}
+ if(effMode()=="browser"){const u=new SpeechSynthesisUtterance("Voice check complete."),v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:"en-US";
+  u.onerror=e=>line("✗ browser speech failed: "+((e&&e.error)||"unknown")+(LOCAL_TTS?" → switching to the local voice":""));
+  try{speechSynthesis.resume()}catch{}speechSynthesis.speak(u);line("✓ playing a test phrase with the browser voice: "+(v?v.name:"default"));return}
+ try{const r=await post("/api/tts",{text:"Voice check complete."});if(!r.ok)throw 0;const a=new Audio(URL.createObjectURL(await r.blob()));await a.play();line("✓ playing a test phrase. If you heard nothing, check your speaker volume")}catch{line("✗ could not play the test phrase")}}
+async function refreshUsage(){try{const s=await(await fetch("/api/state",{headers:H})).json(),u=s.usage;$("usage").textContent="requests today "+u.today+(u.limit?" / "+u.limit:"");$("usage").style.color=u.limit&&u.today>=u.limit*.8?"var(--bad)":""}catch{}}
+// ---- wiring ----
+$("orb").onclick=tap;$("mic").onclick=tap;$("hf").onclick=()=>{hands=!hands;sync();if(hands&&S=="idle")turn()};
+$("mute").onclick=()=>{const order=voices.length?["browser","local","off"]:["local","off"];vmode=order[(order.indexOf(effMode())+1)%order.length];try{localStorage.setItem("jv_voice",vmode)}catch{}label();if(vmode=="off"&&cur.stopAudio)cur.stopAudio()};label();setTimeout(label,800);$("chk").onclick=check;$("ckx").onclick=()=>$("ck").close();
+addEventListener("keydown",e=>{const t=e.target.tagName;if(e.key=="Escape"&&!document.querySelector("dialog[open]")){cancelAll();hands=false;sync();setS("idle");setVoiceActive(false)}
+ if(e.code=="Space"&&t!="INPUT"&&t!="TEXTAREA"){e.preventDefault();if(!e.repeat)tap()}if(e.ctrlKey&&e.key=="ArrowRight")location.href="/text"});
+addEventListener("keyup",e=>{if(e.code=="Space")e.preventDefault()});
+let tx=null;addEventListener("touchstart",e=>tx=e.touches[0].clientX,{passive:true});addEventListener("touchend",e=>{if(tx!==null&&tx-e.changedTouches[0].clientX>90)location.href="/text";tx=null});
+pollWakeSignal();setInterval(pollWakeSignal,650);voiceHeartbeat();setInterval(voiceHeartbeat,4000);
+(async()=>{try{const s=await(await fetch("/api/state",{headers:H})).json();refreshUsage();$("model").textContent=s.model;$("writes").textContent=s.writes?"writes ON":"writes off";
+ LOCAL_TTS=!!s.tts;
+ if(!s.tts&&!voices.length)fail("No voice available. Install espeak-ng, or use a browser with speech voices.");
+ if(!navigator.mediaDevices)fail("This page isn't a secure context. Open it as http://127.0.0.1:"+(location.port||"80")+" or http://localhost:"+(location.port||"80")+" (not a LAN address).")}
+ catch(e){fail("Can't reach the JARVIS server: "+e)}
+ const q=new URLSearchParams(location.search);
+ if(q.get("wake")==="1"){
+  // Remove the one-shot flag before beginning the conversation.
+  history.replaceState(null,"",location.pathname);
+  $("hint").textContent="Double-clap wake received. Say ‘close’ to sleep.";
+  setTimeout(()=>wakeFromClap(),350);
+ }else{
+  $("hint").textContent="Tap the core or press Space. Hands-free keeps listening until you say ‘close’.";
+ }
+})();
+</script><script id="jarvis-command-center-runtime-v2">
+(() => {
+  const $ = id => document.getElementById(id);
+  const sync = () => {
+    const state = ((($("state") && $("state").textContent) || "SYSTEM READY")).trim();
+    if ($("top-state-label")) $("top-state-label").textContent = state.toLowerCase().replace(/\b[a-z]/g, x => x.toUpperCase());
+    if ($("session-pill-label")) $("session-pill-label").textContent = state === "TAP TO TALK" ? "STANDBY" : state.replace(/[.…·]/g, "").trim();
+  };
+  if ($("state")) new MutationObserver(sync).observe($("state"), {childList:true, characterData:true, subtree:true});
+  sync();
+  $("top-mic")?.addEventListener("click", () => $("mic")?.click());
+  $("top-settings")?.addEventListener("click", () => $("chk")?.click());
+  $("nav-settings")?.addEventListener("click", () => $("chk")?.click());
+  $("nav-files")?.addEventListener("click", () => {
+    const preview = $("pv"), empty = $("preview-empty");
+    if (preview && !preview.hidden) { preview.hidden = true; preview.replaceChildren(); }
+    if (empty) empty.hidden = false;
+    if ($("preview-subhead")) $("preview-subhead").textContent = "Ask JARVIS to list, search, or show a file";
+    if ($("preview-foot-status")) $("preview-foot-status").textContent = "Ready for file results";
+    if ($("hint")) $("hint").textContent = "Try saying: List my current files.";
+  });
+  $("preview-clear")?.addEventListener("click", () => {
+    const p=$("pv"), e=$("preview-empty"); if (p) {p.hidden=true;p.replaceChildren();}
+    if (e) e.hidden=false;
+    if ($("preview-subhead")) $("preview-subhead").textContent = "Content appears here when JARVIS displays it";
+    if ($("preview-foot-status")) $("preview-foot-status").textContent = "Waiting for a preview";
+  });
+})();
+</script>
+<dialog id="caldlg"><div class="calcaption">GOOGLE CALENDAR · CONNECTED</div><h3 id="caltitle"></h3><div id="calitems"></div><div class="row"><button id="calx">Close</button></div></dialog>
+</body></html>

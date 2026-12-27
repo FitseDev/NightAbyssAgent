@@ -1,0 +1,24 @@
+[Unit]
+Description=JARVIS double-finger-snap wake listener
+After=pipewire.service pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=simple
+# Adjust these two paths if you cloned the project somewhere else.
+WorkingDirectory=%h/JarvisCloudStarter
+# Set JARVIS_PORT or JARVIS_CLAP_DEVICE in .env, or uncomment overrides here.
+# Environment=JARVIS_CLAP_DEVICE=0
+Environment=JARVIS_CLAP_SAMPLE_RATE=48000
+Environment=JARVIS_SNAP_FRAME_SAMPLES=240
+Environment=JARVIS_SNAP_MIN_PEAK=0.32
+Environment=JARVIS_SNAP_MIN_RMS=0.035
+Environment=JARVIS_SNAP_MIN_CREST=3.2
+Environment=JARVIS_SNAP_MIN_HIGH_RATIO=0.32
+Environment=JARVIS_WAKE_COOLDOWN=5.0
+Environment=JARVIS_SNAP_VERBOSE=0
+ExecStart=%h/JarvisCloudStarter/.venv/bin/python %h/JarvisCloudStarter/clap_listener.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

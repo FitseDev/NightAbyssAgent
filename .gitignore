@@ -1,0 +1,39 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Private JARVIS data (normally stored outside the repo in ~/.local/share/jarvis)
+personal/
+backups/
+*.sqlite3
+*.jarvis-export.json
+MASTER_CONTEXT*
+settings.json
+undo.json
+notes.md
+
+# Local runtime and caches
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+
+# Development backups and old snapshots
+*.backup-*
+*.before-*
+.jarvis-*/
+.ui-upgrade-backup-*/
+*.bak
+
+# Credentials and OAuth files (never commit)
+credentials.json
+client_secret*.json
+token.json
+.credentials/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

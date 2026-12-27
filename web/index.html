@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{color-scheme:dark;--bg:#050a10;--panel:rgba(9,21,32,.82);--line:rgba(255,126,35,.22);--hot:rgba(255,142,51,.68);--acc:#ff9d43;--acc2:#ff741c;--ice:#ffe8d2;--muted:#ac7e5e;--bad:#ff6684;--ok:#6affc0;--mono:ui-monospace,Consolas,monospace;--o:0}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% 40%,rgba(129,55,12,.2),transparent 60%);color:var(--ice);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.1;background:repeating-linear-gradient(transparent 0 3px,rgba(255,135,45,.12) 4px,transparent 5px)}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--hot);border-radius:10px;color:var(--acc);font:700 13px var(--mono)}
+h1{font-size:13px;letter-spacing:.22em;margin:0}.sub{font:9px var(--mono);letter-spacing:.16em;color:var(--muted)}
+.tabs{display:flex;gap:4px;margin:0 auto;border:1px solid var(--line);border-radius:99px;padding:3px}
+.tabs button{background:none;border:0;color:var(--muted);font:11px var(--mono);letter-spacing:.14em;padding:6px 16px;border-radius:99px;cursor:pointer}
+.tabs button.on{background:rgba(255,126,35,.16);color:var(--acc)}
+.badge{font:10px var(--mono);letter-spacing:.1em;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--muted)}.badge.w{color:var(--acc2);border-color:var(--acc2)}
+#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.page{min-width:100%;scroll-snap-align:start;display:flex;flex-direction:column;padding:14px 18px;min-height:0}
+.panel{border:1px solid var(--line);border-radius:17px;background:var(--panel)}
+/* voice page */
+.stage{flex:1;display:grid;place-items:center;position:relative;min-height:0}
+.ring{position:absolute;width:min(70vh,92%);aspect-ratio:1;border-radius:50%;border:1px dashed rgba(255,126,35,.18);animation:spin 60s linear infinite}
+.ring::after{content:"";position:absolute;top:6%;left:50%;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 14px var(--acc)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.face{position:relative;height:min(62vh,100%);aspect-ratio:1;max-width:100%}
+.face img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,100,15,.15));transition:filter .3s}
+.speaking .face img{filter:brightness(1.1) drop-shadow(0 0 34px rgba(255,112,20,.35))}.listening .face img{filter:brightness(1.05) drop-shadow(0 0 30px rgba(106,255,192,.25))}
+.thinking .ring{animation-duration:6s}.speaking .ring{animation-duration:12s}
+#mouth{position:absolute;left:41%;top:calc(62.8% - var(--o)*2.2%);width:calc(18% + var(--o)*1.4%);height:calc(2.6% + var(--o)*5%);background:#020304;border:1px solid var(--acc);border-radius:3px 3px 48% 48%/12% 12% 70% 70%;box-shadow:inset 0 0 9px var(--acc2),0 0 8px var(--acc2);transition:height .06s,width .06s;pointer-events:none}
+.state{position:absolute;top:6px;left:6px;font:10px var(--mono);letter-spacing:.16em;color:var(--muted)}
+#cap{min-height:3.2em;text-align:center;font-size:17px;padding:6px 10px;max-width:760px;margin:0 auto}#cap.you{color:var(--muted)}
+.bars{display:flex;gap:3px;align-items:center;justify-content:center;height:30px}.bars i{width:3px;height:4px;background:var(--acc);border-radius:2px;transition:height .08s;opacity:.8}
+.mic{width:64px;height:64px;border-radius:50%;margin:8px auto 4px;display:block;background:rgba(255,126,35,.1);border:1px solid var(--hot);color:var(--acc);font:11px var(--mono);cursor:pointer}
+.mic.on{background:rgba(106,255,192,.14);border-color:var(--ok);color:var(--ok);box-shadow:0 0 22px rgba(106,255,192,.3)}
+/* text page */
+#log{flex:1;overflow-y:auto;padding:14px;min-height:0}
+.msg{margin:0 0 12px;white-space:pre-wrap;word-wrap:break-word;max-width:85%}.msg b{display:block;font:9px var(--mono);letter-spacing:.16em;color:var(--muted)}
+.msg.you{margin-left:auto;text-align:right}.msg.jarvis b{color:var(--acc)}.msg.error{color:var(--bad)}.msg.note{color:var(--muted);font-size:13px}
+form{display:flex;gap:8px;margin-top:10px}
+input[type=text]{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ice);padding:11px 14px;border-radius:12px;font:inherit}
+button,select{background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}button:hover{border-color:var(--hot)}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:8px 18px 12px;font:11px var(--mono);color:var(--muted);border-top:1px solid var(--line)}.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#status{font:11px var(--mono);color:var(--muted);min-height:18px;padding:0 18px}
+.dock{position:fixed;bottom:62px;z-index:5;width:min(320px,44vw)}.dock.l{left:14px}.dock.r{right:14px}
+.chip{display:block;margin-left:0;background:var(--panel);border:1px solid var(--hot);color:var(--acc);font:10px var(--mono);letter-spacing:.12em;border-radius:99px;padding:5px 12px;background-size:cover;background-position:center}
+.dock.r .chip{margin-left:auto}.chip.th{width:54px;height:54px;border-radius:12px;color:transparent;background-image:var(--th)}
+.dbody{border:1px solid var(--line);border-radius:14px;background:rgba(7,14,22,.94);margin-top:6px;padding:10px;max-height:44vh;overflow:auto;font-size:13px}.dock.min .dbody{display:none}
+.dbody img,.dbody iframe{width:100%;border:0;border-radius:8px}.dbody iframe{height:36vh}.dbody pre{white-space:pre-wrap;word-break:break-word;margin:0;font:12px var(--mono)}
+.ph{font:10px var(--mono);letter-spacing:.12em;color:var(--muted);margin-bottom:6px}.tl{margin:0 0 6px}.tl.you{color:var(--muted)}
+dialog{background:#0a1620;color:var(--ice);border:1px solid var(--acc2);border-radius:14px;max-width:520px}dialog::backdrop{background:#000a}dialog code{color:var(--acc);word-break:break-all}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+</style><style id="jarvis-ui-upgrade">
+/* JARVIS UI Upgrade — additive styles only; existing controls and APIs remain intact. */
+:root {
+  color-scheme: dark;
+  --bg: #060b12;
+  --panel: rgba(12, 23, 36, .92);
+  --panel-soft: rgba(16, 30, 45, .72);
+  --line: rgba(133, 164, 192, .17);
+  --line-hot: rgba(255, 157, 67, .45);
+  --hot: rgba(255, 157, 67, .7);
+  --acc: #ffb36c;
+  --acc2: #ff873b;
+  --ice: #eaf2fa;
+  --muted: #8798aa;
+  --mut: #8798aa;
+  --ok: #72f2c0;
+  --bad: #ff738b;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* { scrollbar-color: #324458 #0a121c; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 139, 57, .09), transparent 35%),
+    radial-gradient(ellipse at 90% 10%, rgba(43, 133, 198, .08), transparent 36%),
+    var(--bg) !important;
+  color: var(--ice) !important;
+}
+body::before { opacity: .035 !important; }
+header {
+  position: relative;
+  z-index: 8;
+  flex-shrink: 0;
+  min-height: 68px;
+  gap: 14px !important;
+  padding: 12px clamp(14px, 2.2vw, 30px) !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: rgba(5, 11, 18, .88);
+  backdrop-filter: blur(18px);
+}
+header h1 { color: #f5f8fc; font-size: 13px; letter-spacing: .22em; }
+header .sub { color: var(--muted); }
+.mark {
+  width: 38px !important; height: 38px !important; border-radius: 12px !important;
+  border-color: var(--line-hot) !important; background: rgba(255, 153, 76, .08);
+  box-shadow: inset 0 0 18px rgba(255, 153, 76, .04);
+}
+.tabs {
+  gap: 4px !important; margin: 0 auto !important;
+  padding: 4px !important; border-radius: 14px !important;
+  border: 1px solid var(--line) !important; background: rgba(10, 19, 30, .72);
+}
+.tabs button, .tabs a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 7px 14px !important; border-radius: 10px !important;
+  color: var(--muted) !important; font: 10px var(--mono) !important;
+  letter-spacing: .12em !important; text-decoration: none; white-space: nowrap;
+  background: transparent; border: 1px solid transparent;
+}
+.tabs button:hover, .tabs a:hover { color: var(--ice) !important; background: rgba(255,255,255,.04); }
+.tabs button.on, .tabs a.on {
+  color: var(--acc) !important; background: rgba(255, 157, 67, .11) !important;
+  border-color: rgba(255, 157, 67, .18) !important;
+}
+.badge {
+  background: rgba(13, 26, 40, .85) !important; border-color: var(--line) !important;
+  color: var(--muted) !important; letter-spacing: .04em !important;
+  padding: 5px 10px !important; white-space: nowrap;
+}
+.badge.w { color: var(--acc) !important; border-color: var(--line-hot) !important; }
+button, select, input, textarea {
+  color: var(--ice); border-color: var(--line); background-color: rgba(13, 26, 40, .88);
+}
+button { transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+button:hover { border-color: var(--line-hot) !important; background-color: rgba(255, 157, 67, .07); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid rgba(114, 242, 192, .75); outline-offset: 2px; }
+
+/* TEXT WORKSPACE / DASHBOARD */
+#pages { min-height: 0; overflow: auto !important; scroll-snap-type: none !important; }
+.page {
+  min-width: 0 !important; width: 100%; flex: 1 0 auto;
+  padding: 18px clamp(12px, 2vw, 28px) 12px !important;
+  gap: 12px;
+}
+.workspace-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 4px 2px 2px; min-height: 76px; flex-shrink: 0;
+}
+.workspace-head .eyebrow {
+  color: var(--acc); font: 10px var(--mono); letter-spacing: .18em;
+  margin-bottom: 5px; text-transform: uppercase;
+}
+.workspace-head h2 { margin: 0; color: #f2f6fb; font-size: clamp(20px, 2.2vw, 27px); font-weight: 620; letter-spacing: -.035em; }
+.workspace-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.workspace-metrics { display: flex; gap: 8px; align-items: stretch; }
+.workspace-metric {
+  min-width: 100px; padding: 9px 12px; border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(16, 30, 45, .78), rgba(8, 17, 27, .72));
+  border-radius: 12px;
+}
+.workspace-metric span { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; margin-bottom: 4px; }
+.workspace-metric b { display: block; color: var(--ok); font: 10px var(--mono); letter-spacing: .04em; }
+.workspace-metric b.warn { color: var(--acc); }
+.panel, #log {
+  border: 1px solid var(--line) !important; border-radius: 18px !important;
+  background: linear-gradient(160deg, rgba(13, 25, 39, .9), rgba(7, 15, 24, .95)) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.018);
+}
+#log {
+  flex: 1; min-height: 110px; overflow-y: auto !important;
+  padding: clamp(14px, 2vw, 24px) !important; scroll-behavior: smooth;
+}
+.msg {
+  max-width: min(850px, 89%) !important; padding: 13px 16px !important;
+  border: 1px solid var(--line) !important; border-radius: 15px !important;
+  margin: 0 0 12px !important; line-height: 1.65; overflow-wrap: anywhere;
+  background: rgba(17, 31, 46, .76);
+}
+.msg b { margin-bottom: 5px; color: var(--muted) !important; font-size: 9px !important; letter-spacing: .16em; }
+.msg.you {
+  margin-left: auto !important; text-align: left !important;
+  border-color: rgba(255, 179, 108, .23) !important;
+  background: linear-gradient(135deg, rgba(255, 157, 67, .12), rgba(24, 35, 46, .78));
+}
+.msg.you b { color: var(--acc) !important; }
+.msg.jarvis { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
+.msg.jarvis b { color: var(--ok) !important; }
+.msg.error { border-color: rgba(255, 115, 139, .38) !important; color: #ffc3ce; }
+.msg.note { max-width: 100% !important; background: rgba(4, 11, 18, .52); font-size: 12px; }
+#form {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 9px !important; margin: 0 !important; padding: 9px;
+  border: 1px solid var(--line); border-radius: 17px;
+  background: rgba(9, 19, 30, .92); box-shadow: 0 8px 28px rgba(0,0,0,.15);
+  flex-shrink: 0;
+}
+#text { min-width: 0; width: 100%; background: transparent !important; border: 1px solid transparent !important; border-radius: 10px; padding: 12px 13px !important; }
+#text:focus { background: rgba(255,255,255,.025) !important; border-color: var(--line) !important; outline: none; }
+#text::placeholder { color: #637588; }
+#send { min-width: 84px; border-color: rgba(255, 157, 67, .42) !important; color: var(--acc) !important; background: rgba(255, 157, 67, .11) !important; }
+#mic2 { min-width: 68px; }
+#status { min-height: 22px; padding: 2px clamp(14px, 2.2vw, 30px) !important; color: var(--muted) !important; font: 10px var(--mono) !important; flex-shrink: 0; }
+.opts {
+  position: relative; z-index: 6; display: flex !important; flex-wrap: nowrap !important;
+  align-items: center; gap: 7px !important; height: 60px; max-height: 60px;
+  flex: 0 0 60px; overflow-x: auto; overflow-y: hidden;
+  padding: 8px clamp(12px, 2vw, 24px) !important;
+  border-top: 1px solid var(--line) !important; background: rgba(5, 11, 18, .96);
+  backdrop-filter: blur(16px); scrollbar-width: thin;
+}
+.opts::before { content: "CONTROL DECK"; color: var(--muted); font: 9px var(--mono); letter-spacing: .14em; padding-right: 7px; border-right: 1px solid var(--line); white-space: nowrap; }
+.opts label { display: inline-flex !important; flex: 0 0 auto; gap: 6px !important; white-space: nowrap; color: var(--muted); font: 10px var(--mono) !important; }
+.opts input[type=checkbox] { accent-color: var(--acc2); }
+.opts button, .opts a { flex: 0 0 auto; white-space: nowrap; font: 10px var(--mono) !important; letter-spacing: .01em; padding: 7px 10px !important; border-radius: 9px !important; }
+.opts a { align-self: center; border: 1px solid var(--line); padding: 7px 10px !important; border-radius: 9px; text-decoration: none; }
+.opts span { display: none; }
+
+/* Transcript + preview become proper inspector drawers, not tiny floating cards. */
+.dock { z-index: 20 !important; width: auto; }
+.dock .chip {
+  border: 1px solid var(--line-hot) !important; background: rgba(10, 21, 33, .97) !important;
+  color: var(--acc) !important; border-radius: 12px !important; padding: 10px 13px !important;
+  min-height: 40px; box-shadow: 0 10px 28px rgba(0,0,0,.2); font: 10px var(--mono) !important;
+}
+.dock .chip span { color: var(--ok); margin-left: 6px; }
+.dock.r { right: 14px !important; bottom: 76px !important; width: min(360px, 32vw); }
+.dock.r:not(.min) {
+  top: 82px; bottom: 76px !important; display: flex; flex-direction: column;
+  width: clamp(290px, 29vw, 390px); padding: 10px; gap: 7px;
+  border: 1px solid var(--line); border-radius: 18px;
+  background: rgba(6, 13, 22, .97); box-shadow: 0 24px 70px rgba(0,0,0,.42);
+  backdrop-filter: blur(20px);
+}
+.dock.r:not(.min) .chip { width: 100%; text-align: left; flex: 0 0 auto; }
+.dock.r:not(.min) .dbody {
+  flex: 1; min-height: 0; max-height: none !important; margin: 0 !important;
+  overflow: auto; padding: 14px !important; border-radius: 12px !important;
+  background: rgba(10, 21, 33, .72) !important; border-color: var(--line) !important;
+}
+.dock.l { left: 14px !important; bottom: 76px !important; width: min(320px, 27vw); }
+.dock.l:not(.min) {
+  top: 46%; bottom: 76px !important; display: flex; flex-direction: column;
+  width: clamp(250px, 25vw, 330px); padding: 10px; gap: 7px;
+  border: 1px solid var(--line); border-radius: 18px; background: rgba(6, 13, 22, .97);
+  box-shadow: 0 24px 70px rgba(0,0,0,.4); backdrop-filter: blur(20px);
+}
+.dock.l:not(.min) .chip { width: 100%; text-align: left; flex: 0 0 auto; }
+.dock.l:not(.min) .dbody { flex: 1; min-height: 0; max-height: none !important; overflow: auto; margin: 0 !important; }
+.dbody { border-color: var(--line) !important; background: rgba(10, 21, 33, .78) !important; line-height: 1.55; }
+.dbody .ph { color: var(--muted); font: 10px var(--mono); letter-spacing: .06em; }
+.dbody img { display: block; max-width: 100%; max-height: 58vh; object-fit: contain; margin: 6px auto 12px; }
+.dbody iframe { height: 100%; min-height: 300px; }
+.dbody pre { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(2,7,12,.45); line-height: 1.6; }
+body:has(#dp:not(.min)) #ptx { padding-right: calc(clamp(290px, 29vw, 390px) + 30px) !important; }
+body:has(#dt:not(.min)) #ptx { padding-left: calc(clamp(250px, 25vw, 330px) + 26px) !important; }
+
+/* PERSONALIZATION view: clearer section nav, editor and Markdown preview. */
+body:has(#t_docs) { overflow: hidden; }
+body:has(#t_docs) header { min-height: 64px; }
+body:has(#t_docs) header > b { color: var(--acc); }
+body:has(#t_docs) header a { text-decoration: none; color: var(--muted); border-color: var(--line); padding: 6px 12px; border-radius: 10px; }
+body:has(#t_docs) header a:hover { color: var(--acc); border-color: var(--line-hot); }
+body:has(#t_docs) nav#tabs {
+  flex: 0 0 auto; gap: 5px; padding: 10px clamp(12px, 2vw, 28px) 0 !important;
+  border-bottom: 1px solid var(--line); margin: 0 !important; background: rgba(6,12,20,.35);
+}
+body:has(#t_docs) nav#tabs button { border: 1px solid transparent; border-radius: 10px 10px 0 0; padding: 10px 14px !important; color: var(--muted); }
+body:has(#t_docs) nav#tabs button.on { color: var(--acc); border-color: var(--line); border-bottom-color: var(--bg); background: rgba(255,157,67,.06); }
+body:has(#t_docs) main { padding: 20px clamp(12px, 2vw, 28px) 28px !important; }
+body:has(#t_docs) .card { border: 1px solid var(--line) !important; border-radius: 16px !important; background: linear-gradient(150deg, rgba(13,25,39,.9), rgba(7,15,24,.95)) !important; padding: 15px !important; }
+body:has(#t_docs) .grid { grid-template-columns: minmax(220px, 285px) minmax(0, 1fr) !important; gap: 16px !important; align-items: start; }
+body:has(#t_docs) #doclist { max-height: calc(100vh - 245px); overflow-y: auto; }
+body:has(#t_docs) .doc { align-items: center; padding: 10px 11px !important; border-radius: 10px !important; }
+body:has(#t_docs) .doc span { overflow-wrap: anywhere; }
+body:has(#t_docs) textarea#ed { min-height: 55vh; border-color: var(--line); border-radius: 12px; background: rgba(3,9,15,.7); padding: 16px; line-height: 1.65; }
+body:has(#t_docs) #prev { background: rgba(3,9,15,.55); border-color: var(--line); border-radius: 12px; padding: clamp(16px,2vw,28px) !important; line-height: 1.75; }
+body:has(#t_docs) #prev h1, body:has(#t_docs) #prev h2, body:has(#t_docs) #prev h3 { color: var(--acc); }
+body:has(#t_docs) #prev pre { max-height: none; padding: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 10px; }
+body:has(#t_docs) button.pri { background: rgba(255,157,67,.1); }
+
+/* Voice page shared navigation and state surfaces. */
+#stage { isolation: isolate; }
+#state { color: var(--muted) !important; }
+#hint { color: var(--muted) !important; }
+footer { gap: 9px !important; }
+footer button { min-height: 40px; padding: 9px 13px !important; border-radius: 11px !important; }
+#banner { border-radius: 12px; border-color: rgba(255,115,139,.35) !important; }
+#pv { border-color: var(--line) !important; background: rgba(6,13,22,.97) !important; border-radius: 14px !important; }
+
+@media (max-width: 1050px) {
+  .workspace-metric { min-width: 84px; padding: 8px 9px; }
+  .workspace-metric span { font-size: 8px; }
+  .workspace-metric b { font-size: 9px; }
+  .opts::before { content: "TOOLS"; }
+}
+@media (max-width: 760px) {
+  header { gap: 8px !important; padding: 9px 12px !important; }
+  .tabs { margin: 0 0 0 auto !important; }
+  .tabs button, .tabs a { min-height: 31px; padding: 6px 9px !important; font-size: 9px !important; }
+  #model { display: none; }
+  .workspace-head { min-height: 0; align-items: flex-start; padding: 4px 0; }
+  .workspace-head p { max-width: 40ch; }
+  .workspace-metrics { display: none; }
+  .page { padding: 10px 10px 9px !important; }
+  #log { padding: 12px !important; border-radius: 14px !important; }
+  .msg { max-width: 96% !important; padding: 10px 12px !important; }
+  #form { grid-template-columns: minmax(0,1fr) auto auto; padding: 6px; gap: 5px !important; }
+  #text { padding: 10px 8px !important; font-size: 14px; }
+  #send { min-width: 58px; padding: 8px 9px !important; }
+  #mic2 { min-width: 48px; padding: 8px !important; }
+  .opts { height: 54px; flex-basis: 54px; max-height: 54px; gap: 5px !important; padding: 6px 10px !important; }
+  .opts::before { display: none; }
+  .opts button, .opts a { padding: 6px 8px !important; }
+  body:has(#dp:not(.min)) #ptx, body:has(#dt:not(.min)) #ptx { padding-left: 10px !important; padding-right: 10px !important; }
+  .dock.r:not(.min), .dock.l:not(.min) {
+    top: auto !important; left: 10px !important; right: 10px !important; bottom: 68px !important;
+    width: auto !important; height: min(54vh, 470px); z-index: 40 !important;
+  }
+  .dock.l:not(.min) { height: min(38vh, 320px); }
+  body:has(#t_docs) main { padding: 12px !important; }
+  body:has(#t_docs) .grid { grid-template-columns: 1fr !important; }
+  body:has(#t_docs) #doclist { max-height: 200px; }
+  body:has(#t_docs) textarea#ed { min-height: 44vh; }
+  body:has(#t_docs) nav#tabs { overflow-x: auto; }
+  body:has(#t_docs) table { display: block; overflow-x: auto; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+}
+
+</style>
+<style id="jarvis-minimal">
+:root{--line:rgba(255,255,255,.09);--muted:#7d8794;--ice:#e7edf5}
+body{background:var(--bg)!important;font:14px/1.6 Inter,system-ui,sans-serif!important}
+body::before{display:none!important}
+header{min-height:56px;padding:0 clamp(16px,7vw,120px)!important;gap:10px!important;background:transparent!important;border-bottom:1px solid var(--line)!important}
+.mark{display:none!important}
+h1{font-size:12px;letter-spacing:.2em;color:#dbe3ec}.sub{display:none}
+header .tabs{margin:0 auto!important;border:0!important;border-radius:0!important;padding:0!important;gap:2px!important;background:transparent!important}
+header .tabs button,header .tabs .nav-link{min-height:0!important;padding:5px 10px!important;border:0!important;border-radius:6px!important;font:10px var(--mono)!important;letter-spacing:.1em!important;color:var(--muted)!important}
+header .tabs button.on{background:#161b22!important;color:var(--acc)!important}
+header .tabs .nav-link{align-self:center;text-decoration:none}
+header .tabs button:hover,header .tabs .nav-link:hover{background:#11161d!important;color:var(--ice)!important}
+#model,#usage{display:none!important}
+.badge{border:1px solid var(--line)!important;background:none!important;border-radius:6px!important;padding:3px 8px!important;font-size:9px!important;color:var(--muted)!important}
+#pages{background:transparent}
+.page{padding:0!important}
+#log{padding:clamp(18px,4vw,42px) clamp(16px,7vw,120px)!important;border:0!important;border-radius:0!important;background:none!important}
+.msg{max-width:100%!important;margin:0 0 14px!important;padding:0 0 14px!important;border:0!important;border-bottom:1px solid var(--line)!important;background:none!important;border-radius:0!important;white-space:pre-wrap}
+.msg:last-child{border-bottom:0!important}
+.msg b{font:9px var(--mono)!important;letter-spacing:.16em!important;color:var(--muted)!important;margin-bottom:3px!important}
+.msg.you{margin-left:0!important;text-align:left!important;color:#9aa5b3!important}
+.msg.you b{color:#5d6774!important}
+.msg.jarvis{border:0!important;border-bottom:1px solid var(--line)!important}
+.msg.jarvis b{color:var(--acc)!important}
+.msg.note{border:0!important;padding-bottom:0!important;font-size:12px!important;color:#5f6b7a!important}
+.msg.error{color:var(--bad)!important}
+#form{display:flex;gap:4px;margin:0 clamp(16px,7vw,120px) 10px!important;padding:4px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#0c1117!important}
+#text{border:0!important;background:none!important;padding:9px 11px!important;font-size:14px!important;outline:none}
+#send,#mic2{min-width:46px!important;border:0!important;background:none!important;color:var(--muted)!important;font:10px var(--mono)!important;border-radius:7px!important;padding:6px 10px!important;box-shadow:none!important}
+#send{color:var(--acc)!important}
+#send:hover,#mic2:hover{background:#161b22!important;color:var(--ice)!important}
+#status{padding:0 clamp(16px,7vw,120px) 2px!important;font-size:10px!important;min-height:14px!important;color:#5f6b7a!important}
+.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px clamp(16px,7vw,120px) 10px;border-top:1px solid var(--line);font:10px var(--mono);color:var(--muted)}
+.tools label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 2px}
+.tools input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;width:12px;height:12px;margin:0;border:1px solid #3a424e;border-radius:3px;background:#0f141b;cursor:pointer}
+.tools input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+.tools select,.tools button,.tools summary{border:1px solid var(--line);background:none;color:var(--muted);border-radius:7px;padding:5px 9px;font:10px var(--mono);cursor:pointer;line-height:1.2}
+.tools select:hover,.tools button:hover,.tools summary:hover{color:var(--ice);border-color:#2a323d}
+.tools summary{list-style:none}.tools summary::-webkit-details-marker{display:none}
+.more{position:static}
+.more-menu{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(430px,calc(100vw - 28px));padding:8px;border:1px solid #242c36;border-radius:10px;background:#0c1117;box-shadow:0 24px 70px #000b}
+.more-menu button,.more-menu a{text-align:left;text-decoration:none;padding:8px 10px;border:0;border-radius:6px;background:none;color:#c7d0db;font:11px Inter,system-ui}
+.more-menu button:hover,.more-menu a:hover{background:#161b22;color:#fff}
+.more-menu label{grid-column:1/-1;padding:5px 6px;color:var(--muted);font-size:10px}
+.more-menu label:hover{background:none}
+.dock.l,.dock.r{bottom:126px!important;width:auto!important}
+.dock.l{left:clamp(16px,7vw,120px)!important}.dock.r{right:clamp(16px,7vw,120px)!important}
+.dock .chip{min-height:0!important;border:1px solid var(--line)!important;background:#0c1117!important;color:var(--muted)!important;border-radius:7px!important;padding:5px 9px!important;font:9px var(--mono)!important;letter-spacing:.1em!important;box-shadow:none!important}
+.dock .chip span{color:var(--acc)!important}
+.dock.r .chip{margin-left:auto}
+.dbody{border:1px solid var(--line);border-radius:9px;background:#0c1117;box-shadow:none;margin-top:4px;font-size:12px}
+dialog{border:1px solid #242c36;border-radius:10px;background:#0c1117}
+@media(max-width:760px){
+  header{gap:6px}
+  .tabs{margin-left:auto;order:3;width:100%;justify-content:flex-start;padding-top:6px}
+  #model{display:none!important}
+  #status{padding-bottom:6px!important}
+  .tools{gap:5px}
+  .dock.l{left:14px!important}.dock.r{right:14px!important}
+  .dock.l,.dock.r{bottom:150px!important}
+  .dock .chip{padding:4px 8px!important}
+  .more-menu{grid-template-columns:1fr}
+}
+</style>
+</head><body>
+<header><div class="mark">J.</div><div><h1>J.A.R.V.I.S.</h1><div class="sub">LOCAL NEURAL INTERFACE</div></div>
+<nav class="tabs app-nav" aria-label="Main navigation"><button id="tv" type="button">VOICE</button><button id="tt" class="on" type="button">TEXT</button><a class="nav-link" href="/personal">PERSONAL</a></nav>
+<span class="badge" id="model">…</span><span class="badge" id="writes">writes off</span><span class="badge" id="usage"></span></header>
+<div id="pages">
+  <section class="page" id="ptx">
+  <div id="log" class="panel" aria-live="polite"></div>
+  <form id="form" autocomplete="off"><input type="text" id="text" placeholder="Type a message…"><button type="button" id="mic2">Mic</button><button type="submit" id="send">Send</button></form></section>
+</div>
+<div id="status"></div>
+<div class="tools" aria-label="Controls">
+  <label><input type="checkbox" id="voice"> Voice</label>
+  <label><input type="checkbox" id="wr"> Writes</label>
+  <select id="persona" aria-label="Persona"></select>
+  <button id="cfg">Settings</button>
+  <details class="more"><summary>More</summary><div class="more-menu">
+    <button id="stop">Stop voice</button><button id="clear">Clear context</button><button id="doctor">Doctor</button><button id="undo">Undo file change</button>
+    <button id="mem">Memory</button><button id="act">Activity</button><button id="brief">Brief</button><button id="bak">Backup</button><button id="exp">Export chat</button><button id="forget">Forget…</button>
+    <label><input type="checkbox" id="memon"> Remember across sessions</label>
+    <a href="/personal">Personalization</a>
+  </div></details>
+</div>
+<div class="dock l min" id="dt"><button class="chip" id="dtc">TRANSCRIPT <span id="dtn">0</span></button><div class="dbody" id="dtb"></div></div>
+<div class="dock r min" id="dp"><button class="chip" id="dpc">PREVIEW <span id="dpn">0</span></button><div class="dbody" id="dpb"><div class="ph">Files and photos JARVIS shows appear here.</div></div></div>
+<dialog id="set"><div class="ph">SETTINGS (saved locally; your API key is never stored here)</div>
+ <label>Daily request limit <input type="number" id="s_lim" min="0"></label><br><label>Voice speed (80-320) <input type="number" id="s_spd" min="80" max="320"></label><br>
+ <label>Voice name (espeak, e.g. en-gb) <input type="text" id="s_voc" maxlength="20"></label>
+ <div class="row"><button id="s_x">Close</button><button id="s_ok">Save</button></div></dialog>
+<dialog id="dlg"><div id="dlgtext"></div><div class="row"><button id="deny">Deny</button><button id="allow">Allow</button></div></dialog>
+<script>
+const TOKEN="__TOKEN__",$=id=>document.getElementById(id),H={"Content-Type":"application/json","X-Jarvis-Token":TOKEN};
+const post=(p,b)=>fetch(p,{method:"POST",headers:H,body:JSON.stringify(b)});
+const QUIET_MS=1300, SPEECH_RMS=0.02;                      // tune turn-taking here
+let busy=false,speaking=false,mode="text",caps={},rec=null,ptt=false,recording=null,curAudio=null,tok=0,vizT=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function add(kind,text){const d=document.createElement("div");d.className="msg "+kind;
+ if(kind=="you"||kind=="jarvis"){const b=document.createElement("b");b.textContent=kind.toUpperCase();d.appendChild(b)}
+ d.appendChild(document.createTextNode(text));$("log").appendChild(d);$("log").scrollTop=1e9;mirror(kind,text);}
+function setState(){}
+function cap(){}
+function status(t){$("status").textContent=t||"";}
+function render(s){caps=s;$("model").textContent=s.model+" · v"+s.version;$("writes").textContent=s.writes?"writes ON":"writes off";$("writes").className="badge"+(s.writes?" w":"");$("wr").checked=s.writes;$("usage").textContent="requests today "+s.usage.today+(s.usage.limit?" / "+s.usage.limit:"");$("memon").checked=s.memory.on;
+ const sel=$("persona");if(!sel.options.length)s.personas.forEach(p=>sel.add(new Option(p,p)));sel.value=s.persona;}
+// ---- bars + mouth driven by real audio levels ----
+function level(rms){return Math.min(1,rms*7)}
+function startViz(){}
+function stopViz(){}
+// ---- speech out (local server voice, analysed for lip-sync) ----
+function shape(t){return t.replace(/^\s*Sources?:.*$/gim,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_`#>|]+/g,"").replace(/\s+/g," ").trim().slice(0,700);}
+function stopVoice(){tok++;speechSynthesis.cancel();if(curAudio){curAudio.pause();curAudio=null}speaking=false;stopViz();if(!busy&&!ptt&&!recording)setState("idle");}
+function speak(text,force){if(!force&&mode!="voice"&&!$("voice").checked)return;const clean=shape(text);if(!clean)return;stopVoice();const my=++tok;
+ post("/api/tts",{text:clean}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(my!==tok)return;
+  const url=URL.createObjectURL(b),a=new Audio(url);curAudio=a;
+  const done=()=>{URL.revokeObjectURL(url);if(curAudio===a)curAudio=null;speaking=false;setState("idle")};
+  a.onplay=()=>{speaking=true;setState("speaking")};
+  a.onended=done;
+  a.onerror=()=>{done();add("error","Audio playback failed. Check your speaker output.")};
+  a.play().catch(e=>{done();add("note",e&&e.name==="NotAllowedError"?"Tap Mic once to allow audio, then send again.":"Could not play the reply: "+((e&&e.name)||"audio error"))});
+ }).catch(()=>{add("note","Local voice failed. Install espeak-ng: sudo pacman -S espeak-ng");setState("idle")});}
+// ---- chat ----
+async function send(text){text=(text||"").trim();if(!text||busy)return;
+ const m=text.toLowerCase().replace(/[.!?]/g,"");                      // spoken mode switch: matched locally, no model call
+ if(/^(switch to |go to )?(text|chat) mode$/.test(m)){$("text").value="";go("text");return}
+ if(/^(switch to |go to )?(voice|full|talk) mode$/.test(m)){$("text").value="";go("voice");return}
+ stopVoice();$("text").value="";add("you",text);cap(text,true);busy=true;setState("thinking");$("send").disabled=true;
+ try{const res=await post("/api/chat",{text});if(!res.ok){add("error",(await res.json()).error||"Request failed.");return}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(l)handle(JSON.parse(l))}}
+ }catch(e){add("error","Connection problem: "+e)}finally{busy=false;status("");$("send").disabled=false;if(!speaking)setState("idle");fetch("/api/state",{headers:H}).then(r=>r.json()).then(render).catch(()=>{})}}
+function handle(ev){if(ev.type=="notify"){status(ev.text)}
+ else if(ev.type=="reply"){add("jarvis",ev.text);cap(ev.text);speak(ev.text)}
+ else if(ev.type=="error"){add("error",ev.text);cap(ev.text)}
+ else if(ev.type=="confirm")ask(ev);else if(ev.type=="preview")showPreview(ev);else if(ev.type=="plan")showPlan(ev);}
+function ask(ev){stopVoice();$("dlgtext").replaceChildren(document.createTextNode("Allow this action? "),Object.assign(document.createElement("code"),{textContent:ev.text}));
+ const d=$("dlg");d.showModal();const fin=a=>{d.close();post("/api/confirm",{id:ev.id,allow:a})};$("allow").onclick=()=>fin(true);$("deny").onclick=()=>fin(false);d.oncancel=()=>fin(false);}
+// ---- docks: transcript + preview (minimize to chips) ----
+let tn=0,pn=0;$("dtc").onclick=()=>$("dt").classList.toggle("min");$("dpc").onclick=()=>$("dp").classList.toggle("min");
+function mirror(kind,text){if(kind!="you"&&kind!="jarvis")return;const d=document.createElement("div");d.className="tl "+kind;d.textContent=(kind=="you"?"YOU  ":"JARVIS  ")+text;$("dtb").appendChild(d);$("dtb").scrollTop=1e9;$("dtn").textContent=++tn;}
+function md(t){const d=document.createElement("div");let code=null;
+ for(const ln of t.split("\n")){if(ln.startsWith("```")){if(code){d.appendChild(code);code=null}else code=document.createElement("pre");continue}
+  if(code){code.textContent+=ln+"\n";continue}
+  const e=document.createElement("div"),h=ln.match(/^(#{1,6})\s+(.*)/);let s=ln;if(h){e.style.cssText="font-weight:700;color:var(--acc);margin-top:6px;font-size:"+(18-h[1].length*1.5)+"px";s=h[2]}else if(/^\s*[-*]\s+/.test(ln)){s="• "+ln.replace(/^\s*[-*]\s+/,"");e.style.marginLeft="10px"}
+  s.split(/\*\*(.+?)\*\*/).forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement("b");b.textContent=x;e.appendChild(b)}else e.appendChild(document.createTextNode(x))});d.appendChild(e)}
+ if(code)d.appendChild(code);return d}
+function head(t){const h=document.createElement("div");h.className="ph";h.textContent=t;return h}
+async function showPreview(ev){const b=$("dpb"),c=$("dpc");b.replaceChildren(head(ev.name));c.classList.remove("th");
+ if(ev.kind=="image"){const i=new Image();i.src=ev.url;b.appendChild(i);c.style.setProperty("--th","url("+ev.url+")");c.classList.add("th")}
+ else if(ev.kind=="pdf"){const f=document.createElement("iframe");f.src=ev.url;b.appendChild(f)}
+ else{const p=document.createElement("pre");p.textContent="Loading…";b.appendChild(p);try{const t=(await(await fetch(ev.url)).text()).slice(0,6000);if(/\.md$/i.test(ev.name))p.replaceWith(md(t));else p.textContent=t}catch{p.textContent="Preview failed."}}
+ $("dpn").textContent=++pn;$("dp").classList.remove("min");}
+function showPlan(ev){const b=$("dpb");b.replaceChildren(head("PLAN "+ev.id+" · "+ev.ops.length+" changes · needs your approval"));
+ const p=document.createElement("pre");p.textContent=ev.ops.join("\n");b.appendChild(p);const r=document.createElement("div");r.className="row";
+ const ap=Object.assign(document.createElement("button"),{textContent:"Apply"}),dc=Object.assign(document.createElement("button"),{textContent:"Discard"});
+ ap.onclick=async()=>{const j=await(await post("/api/plan",{id:ev.id,action:"apply"})).json();add(j.ok?"note":"error",j.message);if(j.ok)r.remove()};
+ dc.onclick=async()=>{add("note",(await(await post("/api/plan",{id:ev.id,action:"discard"})).json()).message);r.remove()};
+ r.append(dc,ap);b.appendChild(r);$("dpn").textContent=++pn;$("dp").classList.remove("min");}
+$("mem").onclick=async()=>{const f=(await(await post("/api/command",{cmd:"memory"})).json()).facts;add("note",f.length?"MEMORY\n"+f.map(x=>"#"+x.id+"  "+x.fact).join("\n"):"Nothing remembered yet. Tell me about yourself.")};
+$("forget").onclick=async()=>{const id=prompt("Number of the fact to forget (see Memory):");if(id&&/^\d+$/.test(id)){await post("/api/command",{cmd:"forget",value:+id});add("note","Forgotten #"+id)}};
+$("memon").onchange=async()=>{render(await(await post("/api/command",{cmd:"memory_toggle",value:$("memon").checked})).json())};
+$("act").onclick=async()=>{const l=(await(await post("/api/command",{cmd:"activity"})).json()).lines;add("note",l.length?"ACTIVITY\n"+l.join("\n"):"No activity yet.")};
+$("exp").onclick=async()=>{const r=await(await post("/api/export",{})).json();add(r.ok?"note":"error",r.message)};
+$("brief").onclick=async()=>add("note","BRIEF\n"+(await(await post("/api/command",{cmd:"brief"})).json()).lines.join("\n"));
+$("bak").onclick=async()=>add("note",(await(await post("/api/command",{cmd:"backup"})).json()).message);
+$("cfg").onclick=async()=>{const s=await(await post("/api/command",{cmd:"settings"})).json();$("s_lim").value=s.daily_limit;$("s_spd").value=s.tts_speed;$("s_voc").value=s.tts_voice;$("set").showModal()};
+$("s_x").onclick=()=>$("set").close();
+$("s_ok").onclick=async()=>{const m=[];for(const[k,id]of[["daily_limit","s_lim"],["tts_speed","s_spd"],["tts_voice","s_voc"]]){const r=await(await post("/api/command",{cmd:"set",key:k,value:$(id).value})).json();if(!r.ok)m.push(r.message)}
+ $("set").close();add(m.length?"error":"note",m.length?m.join(" "):"Settings saved.");fetch("/api/state",{headers:H}).then(r=>r.json()).then(render)};
+$("undo").onclick=async()=>add("note",(await(await post("/api/undo",{})).json()).message);
+// ---- speech in: Chrome/Edge built-in, else record -> WAV -> Gemini ----
+function wav(f32,rate){const b=new ArrayBuffer(44+f32.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,"RIFF");v.setUint32(4,36+f32.length*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,f32.length*2,true);
+ for(let i=0;i<f32.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f32[i]))*0x7fff,true);return new Blob([b],{type:"audio/wav"});}
+async function toWav(blob){const ac=new AudioContext(),ab=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
+ const o=new OfflineAudioContext(1,Math.ceil(ab.duration*16000),16000),s=o.createBufferSource();s.buffer=ab;s.connect(o.destination);s.start();return wav((await o.startRendering()).getChannelData(0),16000);}
+function micDone(){ptt=false;recording=null;document.querySelectorAll(".mic,#mic2").forEach(b=>b.classList.remove("on"));if(!busy&&!speaking)setState("idle");}
+async function mic(){
+ if(recording){recording.stop();return}if(ptt&&rec){try{rec.stop()}catch{}return}
+ stopVoice();
+ if(SR){rec=new SR();rec.lang="en-US";rec.interimResults=true;ptt=true;setState("listening");status("Listening…");
+  rec.onresult=e=>{const r=e.results[e.results.length-1];$("text").value=r[0].transcript;cap(r[0].transcript,true);if(r.isFinal){try{rec.stop()}catch{}send(r[0].transcript)}};
+  rec.onerror=e=>add("error",e.error=="not-allowed"?"Microphone blocked. Allow it in the address bar.":e.error=="network"?"Speech service unreachable (use Chrome/Edge, not plain Chromium).":"Mic error: "+e.error);
+  rec.onend=()=>{rec=null;status("");micDone()};$("mic2").classList.add("on");rec.start();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder)return add("error","This browser can't record audio.");
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{return add("error","Microphone blocked. Allow it via the address-bar icon.")}
+ const ac=new AudioContext(),an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+ const mr=new MediaRecorder(stream),chunks=[],d=new Float32Array(an.fftSize);let heard=false,quiet=Date.now();const t0=Date.now();
+ mr.ondataavailable=e=>chunks.push(e.data);
+ const t=setInterval(()=>{an.getFloatTimeDomainData(d);const rms=Math.sqrt(d.reduce((a,x)=>a+x*x,0)/d.length),n=Date.now();level(rms);
+  if(rms>SPEECH_RMS){heard=true;quiet=n}if((heard&&n-quiet>QUIET_MS)||n-t0>20000||(!heard&&n-t0>6000))mr.stop()},100);
+ recording={stop:()=>mr.state!="inactive"&&mr.stop()};ptt=true;setState("listening");status("Listening… stops when you pause");$("mic2").classList.add("on");
+ mr.onstop=async()=>{clearInterval(t);stream.getTracks().forEach(x=>x.stop());ac.close();stopViz();micDone();
+  if(!heard){status("Didn't hear anything.");return}status("Transcribing… (audio goes to Gemini)");setState("thinking");
+  try{const r=await fetch("/api/stt",{method:"POST",headers:{"Content-Type":"audio/wav","X-Jarvis-Token":TOKEN},body:await toWav(new Blob(chunks,{type:mr.mimeType}))});
+   const j=await r.json();status("");if(!r.ok)return add("error",j.error||"Transcription failed.");if(j.text)send(j.text);else{status("Didn't catch that.");setState("idle")}}
+  catch(e){status("");add("error","Transcription failed: "+e)}};mr.start();}
+// ---- navigation: swipe / tabs / keys / voice ----
+const pages=$("pages");
+function go(m){if(m=="voice")location.href="/"}
+function tabs(){$("tv").classList.toggle("on",mode=="voice");$("tt").classList.toggle("on",mode=="text");}
+function stopTyping(){$("text").blur()}
+pages.addEventListener("scroll",()=>{const m=pages.scrollLeft>pages.clientWidth/2?"text":"voice";if(m!=mode){mode=m;tabs()}});
+$("tv").onclick=()=>go("voice");
+document.addEventListener("keydown",e=>{if(e.key=="Escape")stopVoice();if(e.ctrlKey&&e.key=="ArrowLeft")go("voice");if(e.ctrlKey&&e.key=="ArrowRight")go("text");
+ });
+document.querySelector(".more-menu").addEventListener("click",e=>{if(e.target.closest("button"))document.querySelector(".more").open=false});
+// ---- wiring ----
+$("form").onsubmit=e=>{e.preventDefault();send($("text").value)};
+$("mic2").onclick=mic;$("stop").onclick=stopVoice;
+$("text").addEventListener("input",()=>{stopVoice();if(recording)recording.stop();if(rec)try{rec.abort()}catch{}});   // typing has priority over the mic
+$("wr").onchange=async()=>{const w=$("wr").checked;if(w&&!confirm("Allow tools that change things? Each action still asks first.")){$("wr").checked=false;return}render(await(await post("/api/command",{cmd:"writes",value:w})).json())};
+$("persona").onchange=async()=>{const r=await post("/api/command",{cmd:"persona",value:$("persona").value});if(r.ok){render(await r.json());add("note","Persona changed; context cleared.")}else add("error","Busy; try again.")};
+$("clear").onclick=async()=>{const r=await post("/api/command",{cmd:"clear"});add("note",r.ok?"Context cleared.":"Busy; try again.")};
+$("doctor").onclick=async()=>{add("note","Running diagnostics…");const r=await post("/api/command",{cmd:"doctor"});add("note",(await r.json()).lines.join("\n"))};
+(async()=>{render(await(await fetch("/api/state",{headers:H})).json());
+ if(!caps.tts)add("note","No local voice engine: sudo pacman -S espeak-ng (needed for spoken replies).");
+ try{const old=await(await fetch("/api/history",{headers:H})).json();
+  if(old.length){add("note","— earlier conversation —");old.forEach(m=>add(m.role=="user"?"you":"jarvis",m.content));add("note","— resumed: "+caps.memory.facts+" remembered facts —")}}catch{}
+ add("note","Ready. Writes are off.");})();
+let tx0=null;addEventListener("touchstart",e=>tx0=e.touches[0].clientX,{passive:true});addEventListener("touchend",e=>{if(tx0!==null&&e.changedTouches[0].clientX-tx0>90)go("voice");tx0=null});
+</script>
+</body></html>

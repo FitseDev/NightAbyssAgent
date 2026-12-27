@@ -1,0 +1,5 @@
+# Optional Google Calendar API dependencies. Install only when you're ready to configure OAuth:
+# .venv/bin/pip install -r requirements-calendar.txt
+google-api-python-client>=2.130.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
