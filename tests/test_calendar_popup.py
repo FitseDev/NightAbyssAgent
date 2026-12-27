@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _isolate  # noqa: E402,F401  (must come first: isolates HOME)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import jarvis_core as core  # noqa: E402
+import nightabyss_core as core  # noqa: E402
 from integrations.google_calendar import tools  # noqa: E402
 from integrations.google_calendar.models import CalendarEvent  # noqa: E402
 
@@ -44,7 +44,7 @@ class CalendarPopupApprovalTests(unittest.TestCase):
             )
         self.assertEqual(confirm.call_count, 1, "Calendar should show one purpose-built popup, not a second generic write prompt")
         prompt = confirm.call_args.args[0]
-        self.assertTrue(prompt.startswith("__JARVIS_CALENDAR_CONFIRM__"))
+        self.assertTrue(prompt.startswith("__NIGHTABYSS_CALENDAR_CONFIRM__"))
         self.assertIn("Study session", prompt)
         self.assertIn("2026-10-24T09:00:00+03:00", prompt)
         self.service.create_event.assert_called_once()
@@ -75,7 +75,7 @@ class CalendarPopupApprovalTests(unittest.TestCase):
             result = tools.calendar_update_event("evt-123", summary="Exam preparation")
         self.assertEqual(confirm.call_count, 1, "Calendar update should show one purpose-built popup")
         prompt = confirm.call_args.args[0]
-        self.assertTrue(prompt.startswith("__JARVIS_CALENDAR_CONFIRM__"))
+        self.assertTrue(prompt.startswith("__NIGHTABYSS_CALENDAR_CONFIRM__"))
         self.assertIn("Exam preparation", prompt)
         self.service.update_event.assert_called_once()
         self.assertIn("updated successfully", result)

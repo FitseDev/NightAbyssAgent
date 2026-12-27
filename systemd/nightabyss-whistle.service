@@ -1,0 +1,28 @@
+[Unit]
+Description=NightAbyssAgent sustained-whistle wake listener
+After=pipewire.service pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=simple
+# Adjust these two paths if you cloned the project somewhere else.
+WorkingDirectory=%h/NightAbyssAgent
+# Set NIGHTABYSS_PORT or NIGHTABYSS_WHISTLE_DEVICE in .env, or uncomment an override here.
+# Environment=NIGHTABYSS_WHISTLE_DEVICE=0
+Environment=NIGHTABYSS_WHISTLE_SAMPLE_RATE=48000
+Environment=NIGHTABYSS_WHISTLE_HOP_SAMPLES=1024
+Environment=NIGHTABYSS_WHISTLE_MIN_RMS=0.012
+Environment=NIGHTABYSS_WHISTLE_MIN_HZ=900
+Environment=NIGHTABYSS_WHISTLE_MAX_HZ=3500
+Environment=NIGHTABYSS_WHISTLE_TONAL_RATIO=0.42
+Environment=NIGHTABYSS_WHISTLE_PROMINENCE=8.0
+Environment=NIGHTABYSS_WHISTLE_BAND_ENERGY_RATIO=0.55
+Environment=NIGHTABYSS_WHISTLE_SUSTAIN=0.36
+Environment=NIGHTABYSS_WHISTLE_COOLDOWN=4.0
+Environment=NIGHTABYSS_WHISTLE_WAKE_COOLDOWN=4.0
+Environment=NIGHTABYSS_WHISTLE_VERBOSE=0
+ExecStart=%h/NightAbyssAgent/.venv/bin/python %h/NightAbyssAgent/whistle_listener.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

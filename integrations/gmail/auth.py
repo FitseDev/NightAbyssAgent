@@ -1,8 +1,8 @@
 """Google OAuth with Gmail read-only scope and owner-only local token storage.
 
 Expected defaults:
-  ~/.config/jarvis/gmail/credentials.json
-  ~/.config/jarvis/gmail/token.json
+  ~/.config/nightabyss/gmail/credentials.json
+  ~/.config/nightabyss/gmail/token.json
 
 No credentials are created or bundled by this module.
 """
@@ -13,12 +13,12 @@ from pathlib import Path
 from .errors import GmailNotConfiguredError
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
-DEFAULT_DIR = Path.home() / ".config" / "jarvis" / "gmail"
+DEFAULT_DIR = Path.home() / ".config" / "nightabyss" / "gmail"
 
 
 def credential_paths() -> tuple[Path, Path]:
-    client = Path(os.getenv("JARVIS_GMAIL_CREDENTIALS", str(DEFAULT_DIR / "credentials.json"))).expanduser()
-    token = Path(os.getenv("JARVIS_GMAIL_TOKEN", str(DEFAULT_DIR / "token.json"))).expanduser()
+    client = Path(os.getenv("NIGHTABYSS_GMAIL_CREDENTIALS", str(DEFAULT_DIR / "credentials.json"))).expanduser()
+    token = Path(os.getenv("NIGHTABYSS_GMAIL_TOKEN", str(DEFAULT_DIR / "token.json"))).expanduser()
     return client, token
 
 
@@ -43,7 +43,7 @@ def get_credentials():
     if not client_path.is_file():
         raise GmailNotConfiguredError(
             "Gmail is in Google mode but OAuth is not configured. Put your Google Desktop-app "
-            f"OAuth JSON at {client_path}, or set JARVIS_GMAIL_CREDENTIALS. "
+            f"OAuth JSON at {client_path}, or set NIGHTABYSS_GMAIL_CREDENTIALS. "
             "No Gmail connection was attempted."
         )
 
@@ -55,7 +55,7 @@ def get_credentials():
         from google_auth_oauthlib.flow import InstalledAppFlow
     except ImportError as exc:
         raise GmailNotConfiguredError(
-            "Google OAuth dependencies are missing. Install requirements-gmail.txt in the JARVIS .venv."
+            "Google OAuth dependencies are missing. Install requirements-gmail.txt in the NightAbyssAgent .venv."
         ) from exc
 
     creds = None

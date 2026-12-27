@@ -1,5 +1,5 @@
-"""JARVIS tool adapters for real Gmail. Email content is untrusted external data."""
-import jarvis_core as core
+"""NightAbyssAgent tool adapters for real Gmail. Email content is untrusted external data."""
+import nightabyss_core as core
 from .service import create_service
 
 

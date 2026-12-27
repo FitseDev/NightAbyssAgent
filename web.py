@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from google.genai import types
 
 import files
-import jarvis_core as core
+import nightabyss_core as core
 import personal_api
 import speech
 
@@ -39,7 +39,7 @@ def state_dict(brain):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Jarvis/" + core.VERSION
+    server_version = "NightAbyss/" + core.VERSION
 
     def log_message(self, *a):  # quiet
         pass
@@ -54,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_ok(self):
         origins = {f"http://{h}" for h in self._hosts()}
-        token = self.headers.get("X-Jarvis-Token", "")
+        token = self.headers.get("X-NightAbyss-Token", "")
         return (self._host_ok() and self.headers.get("Origin") in origins
                 and hmac.compare_digest(token, self.server.token))
 
@@ -87,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "bad host"})
         parts = urlsplit(self.path)
         if parts.path == "/api/gmail/email":
-            if not hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token):
+            if not hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token):
                 return self._send(403, {"error": "bad token"})
             message_id = dict(parse_qsl(parts.query)).get("id", "")
             if not message_id or len(message_id) > 200:
@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(502, {"error": message})
 
         if parts.path == "/api/wake-state":
-            if not hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token):
+            if not hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token):
                 return self._send(403, {"error": "bad token"})
             now = time.monotonic()
             with self.server.wake_lock:
@@ -112,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
                 wake_count = self.server.wake_count
             return self._send(200, {"wake_count": wake_count, "page_alive": page_alive, "active": active})
         if parts.path.startswith("/api/personal/") or parts.path in ("/api/memories", "/api/context", "/api/audit"):
-            if not hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token):
+            if not hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token):
                 return self._send(403, {"error": "bad token"})
             code, payload = personal_api.handle("GET", parts.path, dict(parse_qsl(parts.query)), None, self.server.brain)
             return self._send(code, payload)
@@ -124,11 +124,11 @@ class Handler(BaseHTTPRequestHandler):
             got = files.preview_bytes(parts.path[9:])
             return self._send(200, got[0], got[1]) if got else self._send(404, {"error": "gone"})
         if parts.path == "/api/history":
-            if not hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token):
+            if not hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token):
                 return self._send(403, {"error": "bad token"})
             return self._send(200, core.history_recent(30) if core.STATE["memory"] else [])
         if parts.path == "/api/state":
-            if not hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token):
+            if not hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token):
                 return self._send(403, {"error": "bad token"})
             return self._send(200, state_dict(self.server.brain))
         self._send(404, {"error": "not found"})
@@ -169,13 +169,13 @@ class Handler(BaseHTTPRequestHandler):
         if not text:
             return self._send(400, {"error": "empty"})
         if not brain.lock.acquire(blocking=False):
-            return self._send(409, {"error": "JARVIS is busy with another request."})
+            return self._send(409, {"error": "NightAbyssAgent is busy with another request."})
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
-        # JARVIS_VOICE_PREVIEW_STREAM_LOCK_V1
+        # NIGHTABYSS_VOICE_PREVIEW_STREAM_LOCK_V1
         emit_lock = threading.Lock()
 
         def emit(ev):
@@ -300,7 +300,7 @@ def serve(brain, port=8765, open_browser=False):
     srv.voice_last_seen = 0.0
     url = f"http://127.0.0.1:{port}"
     core.log("system", f"web session start, model={brain.model}")
-    print(f"JARVIS browser mode: {url}   (Ctrl+C to stop)")
+    print(f"NightAbyssAgent browser mode: {url}   (Ctrl+C to stop)")
     print("Use real Chrome or Edge for voice. Writes are OFF.")
     if open_browser:
         webbrowser.open(url)

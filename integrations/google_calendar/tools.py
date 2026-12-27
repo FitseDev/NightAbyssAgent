@@ -1,6 +1,6 @@
-"""JARVIS Google Calendar tools. Event text is untrusted external data."""
+"""NightAbyssAgent Google Calendar tools. Event text is untrusted external data."""
 from datetime import datetime
-import jarvis_core as core
+import nightabyss_core as core
 from .errors import CalendarError
 from .service import create_service
 
@@ -92,7 +92,7 @@ def calendar_get_event(event_id: str) -> str:
 
 def _calendar_popup_confirm(fn):
     """Tell the central write gate that the tool will use the same popup with richer details."""
-    fn._jarvis_confirmation_in_tool = True
+    fn._nightabyss_confirmation_in_tool = True
     return fn
 
 
@@ -108,10 +108,10 @@ def _emit_saved_event(event, title):
 @_calendar_popup_confirm
 def calendar_create_event(summary: str, start_datetime: str, end_datetime: str,
                           location: str = "", description: str = "") -> str:
-    """Create an event in the real primary Google Calendar. Use ISO date/time values with timezone offsets. Before saving, this tool opens a JARVIS popup displaying the exact event and YES — SAVE / NO — CANCEL buttons. Do not ask the user to reply with text; the popup handles approval."""
+    """Create an event in the real primary Google Calendar. Use ISO date/time values with timezone offsets. Before saving, this tool opens a NightAbyssAgent popup displaying the exact event and YES — SAVE / NO — CANCEL buttons. Do not ask the user to reply with text; the popup handles approval."""
     payload = _validate_timed_event(summary, start_datetime, end_datetime, location, description)
     prompt = (
-        "__JARVIS_CALENDAR_CONFIRM__\n"
+        "__NIGHTABYSS_CALENDAR_CONFIRM__\n"
         "SAVE THIS GOOGLE CALENDAR EVENT?\n\n"
         f"Title: {payload['summary']}\n"
         f"Start: {payload['start']}\n"
@@ -138,7 +138,7 @@ def calendar_update_event(event_id: str, summary: str | None = None, start_datet
     """Update an existing primary Google Calendar event using its exact event ID. Before saving, opens a popup with current/proposed details and YES — SAVE / NO — CANCEL buttons. Provide both start_datetime and end_datetime when changing time. Do not ask the user to reply with text; the popup handles approval."""
     event_id = str(event_id or "").strip()
     if not event_id or len(event_id) > 1024 or any(ord(c) < 32 for c in event_id) or any(c in event_id for c in "/\\?#"):
-        raise CalendarError("Use a valid event ID from a JARVIS Google Calendar result.")
+        raise CalendarError("Use a valid event ID from a NightAbyssAgent Google Calendar result.")
     if (start_datetime is None) != (end_datetime is None):
         raise CalendarError("When changing time, provide both start_datetime and end_datetime.")
     changes = {}
@@ -160,7 +160,7 @@ def calendar_update_event(event_id: str, summary: str | None = None, start_datet
             raise CalendarError("Description is too long (maximum 8000 characters).")
         changes["description"] = description.strip()
     if not changes:
-        raise CalendarError("Tell JARVIS what should change in the event.")
+        raise CalendarError("Tell NightAbyssAgent what should change in the event.")
 
     service = create_service()
     current = service.get_event(event_id)
@@ -174,7 +174,7 @@ def calendar_update_event(event_id: str, summary: str | None = None, start_datet
     names = {"summary": "Title", "start": "Start", "end": "End", "location": "Location", "description": "Description"}
     changed_lines = [f"{names[key]}: {getattr(current, key if key != 'start' and key != 'end' else key)} → {proposed[key]}" for key in changes]
     prompt = (
-        "__JARVIS_CALENDAR_CONFIRM__\n"
+        "__NIGHTABYSS_CALENDAR_CONFIRM__\n"
         "SAVE THESE GOOGLE CALENDAR CHANGES?\n\n"
         f"Event: {current.summary}\n"
         f"Current time: {current.start} → {current.end}\n\n"

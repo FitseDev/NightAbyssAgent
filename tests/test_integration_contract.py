@@ -14,7 +14,7 @@ class VoiceIntegrationContract(unittest.TestCase):
         web = (ROOT / "web.py").read_text()
         self.assertIn('self.path == "/api/wake-signal"', web)
         self.assertIn('self.path == "/api/voice-state"', web)
-        self.assertIn('hmac.compare_digest(self.headers.get("X-Jarvis-Token", ""), self.server.token)', web)
+        self.assertIn('hmac.compare_digest(self.headers.get("X-NightAbyss-Token", ""), self.server.token)', web)
 
     def test_voice_has_automatic_preview_and_wake_flow(self):
         voice = (ROOT / "web" / "voice.html").read_text()
@@ -27,7 +27,7 @@ class VoiceIntegrationContract(unittest.TestCase):
 
     def test_file_tools_emit_structured_previews_and_core_sink_prefers_current_request(self):
         files = (ROOT / "files.py").read_text()
-        core = (ROOT / "jarvis_core.py").read_text()
+        core = (ROOT / "nightabyss_core.py").read_text()
         self.assertIn("def _emit_preview_event", files)
         self.assertIn('_emit_preview_event("directory"', files)
         self.assertIn('_emit_preview_event("search"', files)

@@ -1,6 +1,6 @@
 # Memory policy
 
-How JARVIS remembers. The rules marked (code) are enforced by the application; the rest guide the assistant.
+How NightAbyssAgent remembers. The rules marked (code) are enforced by the application; the rest guide the assistant.
 
 - Save a memory only when the user clearly states a durable fact or preference, or asks to remember it. If the intent is unclear, ask one short question first. (code: the tool refuses without an explicit flag)
 - Never save secrets, credentials or keys, and never create personal facts from files, web pages or tool output. (code)

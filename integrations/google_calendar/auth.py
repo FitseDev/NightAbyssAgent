@@ -12,17 +12,17 @@ from pathlib import Path
 from .errors import CalendarNotConfiguredError
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.events.owned"]
-DEFAULT_CLIENT = Path.home() / ".config" / "jarvis" / "gmail" / "credentials.json"
-DEFAULT_TOKEN = Path.home() / ".config" / "jarvis" / "calendar" / "token.json"
+DEFAULT_CLIENT = Path.home() / ".config" / "nightabyss" / "gmail" / "credentials.json"
+DEFAULT_TOKEN = Path.home() / ".config" / "nightabyss" / "calendar" / "token.json"
 
 
 def credential_paths() -> tuple[Path, Path]:
     client = Path(
-        os.getenv("JARVIS_CALENDAR_CREDENTIALS")
-        or os.getenv("JARVIS_GMAIL_CREDENTIALS")
+        os.getenv("NIGHTABYSS_CALENDAR_CREDENTIALS")
+        or os.getenv("NIGHTABYSS_GMAIL_CREDENTIALS")
         or str(DEFAULT_CLIENT)
     ).expanduser()
-    token = Path(os.getenv("JARVIS_CALENDAR_TOKEN") or str(DEFAULT_TOKEN)).expanduser()
+    token = Path(os.getenv("NIGHTABYSS_CALENDAR_TOKEN") or str(DEFAULT_TOKEN)).expanduser()
     return client, token
 
 
@@ -56,7 +56,7 @@ def get_credentials():
     if not client_path.is_file():
         raise CalendarNotConfiguredError(
             "Google Calendar OAuth is not configured. Reuse the Desktop OAuth client JSON at "
-            f"{client_path}, or set JARVIS_CALENDAR_CREDENTIALS. No calendar data was changed."
+            f"{client_path}, or set NIGHTABYSS_CALENDAR_CREDENTIALS. No calendar data was changed."
         )
 
     _secure_dir(token_path.parent)
@@ -68,7 +68,7 @@ def get_credentials():
     except ImportError as exc:
         raise CalendarNotConfiguredError(
             "Google Calendar dependencies are missing. Install requirements-calendar.txt "
-            "inside the JARVIS .venv."
+            "inside the NightAbyssAgent .venv."
         ) from exc
 
     creds = None

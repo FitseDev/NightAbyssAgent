@@ -14,13 +14,13 @@ import time
 
 import paths
 
-NAMES = ("JARVIS_PERSONA.md", "USER_PROFILE.md", "TRUTH_AND_TRUST.md", "MEMORY_POLICY.md",
+NAMES = ("NIGHTABYSS_PERSONA.md", "USER_PROFILE.md", "TRUTH_AND_TRUST.md", "MEMORY_POLICY.md",
          "PROJECT_CONTEXT.md", "MASTER_CONTEXT.md")
 OPTIONAL = {"MASTER_CONTEXT.md"}                        # created only by an explicit import, never from a template
-REQUIRED = {"JARVIS_PERSONA.md", "TRUTH_AND_TRUST.md"}  # must not be empty
+REQUIRED = {"NIGHTABYSS_PERSONA.md", "TRUTH_AND_TRUST.md"}  # must not be empty
 MAX_BYTES, KEEP_REVISIONS = 64 * 1024, 20
 FALLBACK = {
-    "JARVIS_PERSONA.md": "# JARVIS persona\n- Composed, practical and respectful. Concise for simple questions, thorough for complex ones.\n",
+    "NIGHTABYSS_PERSONA.md": "# NightAbyssAgent persona\n- Composed, practical and respectful. Concise for simple questions, thorough for complex ones.\n",
     "TRUTH_AND_TRUST.md": "# Truth\n- Never claim an action succeeded unless the tool result confirms it. Say what you do not know.\n",
 }
 _lock = threading.RLock()
@@ -54,6 +54,13 @@ def ensure():
                     target.write_bytes(old.read_bytes())
                     os.chmod(target, 0o600)
                     break
+        legacy_persona, new_persona = _dir() / "JARVIS_PERSONA.md", _dir() / "NIGHTABYSS_PERSONA.md"
+        if not new_persona.exists() and legacy_persona.is_file():
+            try:
+                new_persona.write_bytes(legacy_persona.read_bytes())
+                os.chmod(new_persona, 0o600)
+            except OSError:
+                pass
         for name in NAMES:
             p = _dir() / name
             if name in OPTIONAL or p.exists():

@@ -1,4 +1,4 @@
-"""Shared brain for JARVIS (CLI and browser): config, storage, tools, permission gate."""
+"""Shared brain for NightAbyssAgent (CLI and browser): config, storage, tools, permission gate."""
 import functools
 import json
 import os
@@ -29,18 +29,18 @@ import speech
 VERSION = "1.0"
 BASE_DIR = Path(__file__).resolve().parent
 ENV_PATH = BASE_DIR / ".env"
-DATA_DIR = Path.home() / ".local" / "share" / "jarvis"
-DB_PATH = DATA_DIR / "jarvis.sqlite3"
+DATA_DIR = Path.home() / ".local" / "share" / "nightabyss"
+DB_PATH = DATA_DIR / "nightabyss.sqlite3"
 NOTES_PATH = DATA_DIR / "notes.md"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 PLACEHOLDER = "paste_your_key_here"
 
-PERSONAS = {"jarvis": "JARVIS_PERSONA.md (editable)", "plain": "built-in short style"}  # prompts are assembled in context.py
+PERSONAS = {"nightabyss": "NIGHTABYSS_PERSONA.md (editable)", "plain": "built-in short style"}  # prompts are assembled in context.py
 WORKING = ["Working on it, sir.", "Retrieving.", "Checking.", "Under way.",
            "Searching.", "Cross-referencing."]
 
 # Session state shared by CLI and web. Writes are OFF by default, on purpose.
-STATE = {"writes": False, "persona": "jarvis", "memory": True, "capture": True, "level": "minimal"}  # memory = use personalization, capture = save new memories
+STATE = {"writes": False, "persona": "nightabyss", "memory": True, "capture": True, "level": "minimal"}  # memory = use personalization, capture = save new memories
 REGISTRY = {}  # tool name -> "read" | "write"
 SESSION = uuid.uuid4().hex[:8]
 _db = None
@@ -51,7 +51,7 @@ _last_filler = [None]
 # ---- per-thread hooks: the front end decides how to notify and confirm ----
 _ctx = threading.local()
 
-# JARVIS_VOICE_PREVIEW_EVENT_SINK_V1
+# NIGHTABYSS_VOICE_PREVIEW_EVENT_SINK_V1
 # Preview events need a fallback because automatic tool execution may happen on a
 # worker thread where the thread-local front-end hook is not available.
 _event_sink_lock = threading.Lock()
@@ -134,10 +134,10 @@ def rebind(data_dir):
     global DATA_DIR, DB_PATH, NOTES_PATH, SETTINGS_PATH
     close_db()
     DATA_DIR = Path(data_dir)
-    DB_PATH, NOTES_PATH, SETTINGS_PATH = DATA_DIR / "jarvis.sqlite3", DATA_DIR / "notes.md", DATA_DIR / "settings.json"
+    DB_PATH, NOTES_PATH, SETTINGS_PATH = DATA_DIR / "nightabyss.sqlite3", DATA_DIR / "notes.md", DATA_DIR / "settings.json"
     paths.set_data_dir(DATA_DIR)
     SETTINGS.clear()
-    STATE.update(writes=False, persona="jarvis", memory=True, capture=True, level="minimal")
+    STATE.update(writes=False, persona="nightabyss", memory=True, capture=True, level="minimal")
     context.LAST.clear()
     open_db()
 
@@ -220,7 +220,7 @@ def tool(effect):
                 log("tool", f"{fn.__name__} DENIED: {reason}")
                 _record(op, fn.__name__, effect, "denied", reason)
                 return f"Refused: {reason}"
-            if effect == "write" and not getattr(fn, "_jarvis_confirmation_in_tool", False) and not _confirm(f"JARVIS wants to run {fn.__name__}({detail})"):
+            if effect == "write" and not getattr(fn, "_nightabyss_confirmation_in_tool", False) and not _confirm(f"NightAbyssAgent wants to run {fn.__name__}({detail})"):
                 log("tool", f"{fn.__name__} DENIED by user")
                 _record(op, fn.__name__, effect, "denied", "user declined")
                 return "The user declined."
@@ -325,14 +325,14 @@ def usage_info():
     with _db_lock:
         row = _db.execute("SELECT n FROM usage WHERE day = date('now','localtime')").fetchone()
     try:
-        limit = int(SETTINGS.get("daily_limit") or os.getenv("JARVIS_DAILY_LIMIT") or 0)
+        limit = int(SETTINGS.get("daily_limit") or os.getenv("NIGHTABYSS_DAILY_LIMIT") or 0)
     except ValueError:
         limit = 0
     return {"today": row[0] if row else 0, "limit": limit}
 
 
 def activity_recent(n=25):
-    """Recent tool calls, refusals and approvals (what JARVIS actually did)."""
+    """Recent tool calls, refusals and approvals (what NightAbyssAgent actually did)."""
     with _db_lock:
         rows = _db.execute("SELECT ts, content FROM transcript WHERE role='tool' ORDER BY id DESC LIMIT ?", (n,)).fetchall()
     return [f"{t[5:16].replace('T', ' ')} UTC  {c}" for t, c in reversed(rows)]
@@ -458,13 +458,13 @@ TOOLS.extend([remember, forget, recall])
 SETTINGS_PATH = DATA_DIR / "settings.json"
 SETTINGS = {}
 SETTING_RULES = {  # key -> (validator, description)
-    "persona": (lambda v: v in PERSONAS, "jarvis or plain"),
+    "persona": (lambda v: v in PERSONAS, "nightabyss or plain"),
     "daily_limit": (lambda v: isinstance(v, int) and 0 <= v <= 1_000_000, "number of requests, 0 = unknown"),
     "tts_speed": (lambda v: isinstance(v, int) and 80 <= v <= 320, "voice speed 80-320"),
     "context_level": (lambda v: v in context.LEVELS, "minimal (default) or standard: how much personal context is sent per request"),
     "memory_capture": (lambda v: isinstance(v, bool), "on/off: allow the assistant to save NEW memories"),
     "memory_use": (lambda v: isinstance(v, bool), "on/off: use saved personalization and memories in answers"),
-    "roots": (lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "folders JARVIS may use (change with /roots add in the terminal)"),
+    "roots": (lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "folders NightAbyssAgent may use (change with /roots add in the terminal)"),
     "tts_voice": (lambda v: isinstance(v, str) and re.fullmatch(r"[a-z0-9+\-]{0,20}", v) is not None, "espeak voice, e.g. en-gb (blank = default)"),
 }
 
@@ -480,6 +480,8 @@ def apply_settings():
         SETTINGS.update(json.loads(SETTINGS_PATH.read_text()))
     except (OSError, ValueError):
         pass
+    if SETTINGS.get("persona") == "jarvis":  # legacy settings value from JARVIS Cloud Starter
+        SETTINGS["persona"] = "nightabyss"
     for k, v in list(SETTINGS.items()):
         if k not in SETTING_RULES or not SETTING_RULES[k][0](v):
             SETTINGS.pop(k, None)
@@ -511,6 +513,8 @@ def settings_set(key, value):
             value = int(value)
         except (TypeError, ValueError):
             return {"ok": False, "message": f"{key} must be a number ({SETTING_RULES[key][1]})."}
+    if key == "persona" and value == "jarvis":
+        value = "nightabyss"
     if not SETTING_RULES[key][0](value):
         return {"ok": False, "message": f"Invalid {key}: {SETTING_RULES[key][1]}."}
     if key == "persona":
@@ -525,13 +529,13 @@ def backup_db():
     d = DATA_DIR / "backups"
     d.mkdir(parents=True, exist_ok=True)
     os.chmod(d, 0o700)
-    dest = d / f"jarvis-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
+    dest = d / f"nightabyss-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
     with _db_lock:
         out = sqlite3.connect(dest)
         _db.backup(out)
         out.close()
     os.chmod(dest, 0o600)
-    for old in sorted(d.glob("jarvis-*.sqlite3"))[:-10]:
+    for old in sorted(d.glob("nightabyss-*.sqlite3"))[:-10]:
         old.unlink()
     return dest
 
@@ -588,17 +592,20 @@ def load_config():
         if stat.S_IMODE(ENV_PATH.stat().st_mode) & 0o077:
             print("Warning: .env is readable by others. Run: chmod 600 .env")
         load_dotenv(ENV_PATH)
-    elif not os.getenv("GEMINI_API_KEY"):
+    elif not (os.getenv("GEMINI_API_KEY") or os.getenv("JARVIS_API_KEY")):
         sys.exit(f"Missing {ENV_PATH}. Run: cp .env.example .env  and add your key.")
+    paths.apply_legacy_env()
     key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not key or key == PLACEHOLDER:
         sys.exit("GEMINI_API_KEY is not set in .env.")
-    persona = (os.getenv("JARVIS_PERSONA") or "jarvis").strip().lower()
-    STATE["persona"] = persona if persona in PERSONAS else "jarvis"
+    persona = (os.getenv("NIGHTABYSS_PERSONA") or "nightabyss").strip().lower()
+    if persona == "jarvis":
+        persona = "nightabyss"
+    STATE["persona"] = persona if persona in PERSONAS else "nightabyss"
     apply_settings()
-    if (os.getenv("JARVIS_MEMORY") or "on").strip().lower() == "off":
+    if (os.getenv("NIGHTABYSS_MEMORY") or "on").strip().lower() == "off":
         STATE["memory"] = STATE["capture"] = False  # an explicit .env override wins
-    return key, (os.getenv("JARVIS_MODEL") or DEFAULT_MODEL).strip()
+    return key, (os.getenv("NIGHTABYSS_MODEL") or DEFAULT_MODEL).strip()
 
 
 def explain_error(e):
@@ -608,7 +615,7 @@ def explain_error(e):
                 "Usage page. No paid fallback; do not enable billing.")
     if code == 404:
         return ("Model not found for your account. Check the docs for a Free Tier "
-                "model and update JARVIS_MODEL in .env.")
+                "model and update NIGHTABYSS_MODEL in .env.")
     if code in (400, 401, 403):
         return f"Request rejected ({code}). Check your API key and model id. {e}"
     if isinstance(e, errors.APIError):

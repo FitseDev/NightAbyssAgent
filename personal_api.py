@@ -3,7 +3,7 @@ Every handler returns (status_code, payload). Authentication (host, origin, per-
 import json
 
 import context
-import jarvis_core as core
+import nightabyss_core as core
 import master
 import memory
 import personal
@@ -113,7 +113,7 @@ def handle(method, path, q, body, brain):
             data = body.get("data")
             apply = body.get("mode") == "apply"
             if not isinstance(data, dict):
-                return 400, {"ok": False, "error": "Expected a JARVIS export object."}
+                return 400, {"ok": False, "error": "Expected a NightAbyssAgent export object."}
             mem = memory.import_records(data.get("memories", {}), apply) if "memories" in data else None
             docs = _import_documents(data.get("documents"), apply) if "documents" in data else []
             return 200, {"ok": True, "applied": apply, "memories": mem, "documents": docs}

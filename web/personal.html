@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS · Personalization</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NightAbyssAgent · Personalization</title>
 <style>
 :root{color-scheme:dark;--bg:#050a10;--panel:rgba(9,21,32,.85);--line:rgba(255,126,35,.25);--acc:#ff9d43;--acc2:#ff741c;--ice:#ffe8d2;--mut:#ac7e5e;--ok:#6affc0;--bad:#ff6684;--mono:ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}
@@ -18,8 +18,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{font:10px var(--mono
 .tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 8px;font:10px var(--mono);color:var(--mut);margin-right:4px}.tag.w{color:var(--acc);border-color:var(--acc)}
 dialog{background:#0a1620;color:var(--ice);border:1px solid var(--acc2);border-radius:14px;max-width:560px}dialog::backdrop{background:#000a}
 #prev{padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-height:50vh;overflow:auto}
-</style><style id="jarvis-ui-upgrade">
-/* JARVIS UI Upgrade — additive styles only; existing controls and APIs remain intact. */
+</style><style id="nightabyss-ui-upgrade">
+/* NightAbyssAgent UI Upgrade — additive styles only; existing controls and APIs remain intact. */
 :root {
   color-scheme: dark;
   --bg: #060b12;
@@ -143,8 +143,8 @@ button:active { transform: translateY(1px); }
   background: linear-gradient(135deg, rgba(255, 157, 67, .12), rgba(24, 35, 46, .78));
 }
 .msg.you b { color: var(--acc) !important; }
-.msg.jarvis { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
-.msg.jarvis b { color: var(--ok) !important; }
+.msg.nightabyss { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
+.msg.nightabyss b { color: var(--ok) !important; }
 .msg.error { border-color: rgba(255, 115, 139, .38) !important; color: #ffc3ce; }
 .msg.note { max-width: 100% !important; background: rgba(4, 11, 18, .52); font-size: 12px; }
 #form {
@@ -289,7 +289,7 @@ footer button { min-height: 40px; padding: 9px 13px !important; border-radius: 1
 }
 
 </style>
-<style id="jarvis-minimal">
+<style id="nightabyss-minimal">
 :root{--line:rgba(255,255,255,.09);--muted:#7d8794;--mut:#7d8794;--ice:#e7edf5}
 body{background:#070a0f!important}
 body::before{display:none!important}
@@ -349,7 +349,7 @@ nav#tabs{overflow-x:auto}
 </main>
 <dialog id="dlg"><div id="dlgt"></div><pre id="dlgd"></pre><div class="row" id="dlgb"></div></dialog>
 <script>
-const TOKEN="__TOKEN__",H={"Content-Type":"application/json","X-Jarvis-Token":TOKEN},$=i=>document.getElementById(i);
+const TOKEN="__TOKEN__",H={"Content-Type":"application/json","X-NightAbyss-Token":TOKEN},$=i=>document.getElementById(i);
 const get=p=>fetch(p,{headers:H}).then(r=>r.json());
 const post=(p,b)=>fetch(p,{method:"POST",headers:H,body:JSON.stringify(b)}).then(async r=>({s:r.status,b:await r.json()}));
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}   // textContent only: stored text is untrusted
@@ -404,7 +404,7 @@ async function loadCtx(){const r=await get("/api/context"),t=r.last,b=$("ctxbox"
   if(!t.items.length)b.append(el("div","No personal memories were selected for the last request.","mut"));for(const w of t.warnings)b.append(el("div","⚠ "+w,"bad"))}
  const a=await get("/api/audit?n=10");$("auditbox").textContent=a.requests.map(x=>x.ts.slice(5,16)+" "+x.model+" memories="+x.memory_ids+" tools="+x.tools).join("\n")||"(none yet)"}
 // ---------- export / import ----------
-$("bexp").onclick=async()=>{const r=await post("/api/personal/export",{});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r.b,null,1)],{type:"application/json"}));a.download="jarvis-"+new Date().toISOString().slice(0,10)+".jarvis-export.json";a.click()};
+$("bexp").onclick=async()=>{const r=await post("/api/personal/export",{});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r.b,null,1)],{type:"application/json"}));a.download="nightabyss-"+new Date().toISOString().slice(0,10)+".nightabyss-export.json";a.click()};
 let impData=null,masText=null;
 $("fimp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{impData=JSON.parse(await f.text())}catch{$("impprev").textContent="Not a valid JSON file.";return}
  const r=await post("/api/personal/import",{mode:"preview",data:impData});$("impprev").textContent=JSON.stringify({memories:r.b.memories&&r.b.memories.counts,documents:(r.b.documents||[]).map(d=>d.name+": "+d.status)},null,1);$("bimp").hidden=!r.b.ok};

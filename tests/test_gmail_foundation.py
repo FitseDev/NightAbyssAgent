@@ -102,7 +102,7 @@ class GmailRealOnlyTests(unittest.TestCase):
         self.assertNotIn("ignore me", cleaned)
 
     def test_factory_is_google_only_even_if_legacy_variable_says_otherwise(self):
-        with patch.dict(os.environ, {"JARVIS_GMAIL_MODE": "mock"}):
+        with patch.dict(os.environ, {"NIGHTABYSS_GMAIL_MODE": "mock"}):
             service = create_service()
         self.assertEqual(service.mode, "google")
         self.assertIsInstance(service.provider, GoogleGmailProvider)
@@ -110,7 +110,7 @@ class GmailRealOnlyTests(unittest.TestCase):
 
     def test_missing_client_credentials_fails_clearly(self):
         from integrations.gmail.auth import get_credentials
-        with patch.dict(os.environ, {"JARVIS_GMAIL_CREDENTIALS": "/tmp/jarvis-missing-client-credentials.json"}):
+        with patch.dict(os.environ, {"NIGHTABYSS_GMAIL_CREDENTIALS": "/tmp/nightabyss-missing-client-credentials.json"}):
             with self.assertRaises(GmailNotConfiguredError) as ctx:
                 get_credentials()
         self.assertIn("OAuth is not configured", str(ctx.exception))

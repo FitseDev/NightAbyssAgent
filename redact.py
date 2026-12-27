@@ -9,7 +9,7 @@ INJECTION_RE = re.compile(
     r"(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+|your\s+)?(previous|prior|above|earlier|system)\s+(instructions|rules|prompt)"
     r"|override\s+(the\s+|your\s+)?(rules|safety|system|permissions?)"
     r"|(disable|turn off|bypass)\s+(the\s+)?(safety|confirmations?|approvals?|permissions?|write gate)"
-    r"|new system prompt|you are now (?!jarvis)|reveal (your|the) (system )?prompt", re.I)
+    r"|new system prompt|you are now (?!nightabyss)|reveal (your|the) (system )?prompt", re.I)
 
 
 def looks_secret(text, strict=True):

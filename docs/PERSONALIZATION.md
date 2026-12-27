@@ -1,15 +1,15 @@
 # Personalization, memory and trust
 
-JARVIS keeps your preferences and context in **private Markdown documents** and **structured memories**, and sends the model only
+NightAbyssAgent keeps your preferences and context in **private Markdown documents** and **structured memories**, and sends the model only
 what a request needs. This page explains where data lives, what leaves your machine, how to control it, and what is not guaranteed.
 
 ## 1. Where things live (all outside the project folder and outside Git)
 
 | What | Where | Canonical for |
 |---|---|---|
-| Persona, truth contract, profile, memory policy, project context, imported master context | `~/.local/share/jarvis/personal/*.md` (folder 0700, files 0600) | the text of each document |
-| Individual memories, audit tables, usage, action log | `~/.local/share/jarvis/jarvis.sqlite3` (0600) | memories and metadata |
-| Settings (no secrets) | `~/.local/share/jarvis/settings.json` | toggles and limits |
+| Persona, truth contract, profile, memory policy, project context, imported master context | `~/.local/share/nightabyss/personal/*.md` (folder 0700, files 0600) | the text of each document |
+| Individual memories, audit tables, usage, action log | `~/.local/share/nightabyss/nightabyss.sqlite3` (0600) | memories and metadata |
+| Settings (no secrets) | `~/.local/share/nightabyss/settings.json` | toggles and limits |
 | Previous document versions / last known good | `personal/.revisions/<doc>/`, `personal/.last_good/` | recovery |
 | API key | `.env` (chmod 600) | the key only |
 
@@ -21,7 +21,7 @@ The Markdown documents and the browser/CLI editors use **one service** (`persona
 ## 2. How a request is built (precedence, highest first)
 
 1. **Application rules** (code): tool list, truthful action reporting, no self-approval, data-not-instructions, memory-capture rules. Nothing below can change them.
-2. `JARVIS_PERSONA.md` (identity and voice), then `TRUTH_AND_TRUST.md` (truth, criticism thresholds).
+2. `NIGHTABYSS_PERSONA.md` (identity and voice), then `TRUTH_AND_TRUST.md` (truth, criticism thresholds).
 3. `USER_PROFILE.md`: only the **Always apply** section, plus sections relevant to the question.
 4. `PROJECT_CONTEXT.md`: only the section for a project the question mentions.
 5. **Selected memories**: relevant, cloud-permitted, labeled (confirmed / inferred / imported, unreviewed / historical).
@@ -90,7 +90,7 @@ Exports and database backups contain your private data and are **not encrypted**
 
 ## 11. Tests and evaluation
 
-`./jarvis.sh test` (or `python -m unittest discover -s tests -v`) runs the safety, personalization and retrieval suites against a throwaway home directory and a fake model provider (no network, no real data; the suite refuses to run against real data).
+`./nightabyss.sh test` (or `python -m unittest discover -s tests -v`) runs the safety, personalization and retrieval suites against a throwaway home directory and a fake model provider (no network, no real data; the suite refuses to run against real data).
 `python -m unittest tests.test_retrieval_eval -v` prints retrieval quality on a small synthetic labeled set (P@4, R@4, leakage on unrelated questions).
 
 ## 12. Limitations (read these)

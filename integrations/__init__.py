@@ -1,1 +1,1 @@
-"""Optional external integrations for JARVIS."""
+"""Optional external integrations for NightAbyssAgent."""

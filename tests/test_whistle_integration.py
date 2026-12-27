@@ -12,6 +12,6 @@ class WhistleIntegrationContract(unittest.TestCase):
         self.assertIn("google-chrome-stable",s)
         self.assertNotIn("xdg-open",s)
     def test_systemd_uses_whistle_listener(self):
-        s=(ROOT/"systemd"/"jarvis-whistle.service").read_text()
+        s=(ROOT/"systemd"/"nightabyss-whistle.service").read_text()
         self.assertIn("whistle_listener.py",s)
-        self.assertIn("JARVIS_WHISTLE_MIN_HZ",s)
+        self.assertIn("NIGHTABYSS_WHISTLE_MIN_HZ",s)

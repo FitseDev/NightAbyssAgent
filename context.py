@@ -82,7 +82,7 @@ def build(query, persona, personalize, level, tool_names):
         docs.append({"name": name, "version": (ver or "")[:12], "sections": "all"})
         return text
 
-    persona_txt = "You are JARVIS, a concise, practical assistant. Be direct and keep answers short." if persona == "plain" else _clip(personal.strip_comments(doc("JARVIS_PERSONA.md")), 3000)
+    persona_txt = "You are NightAbyssAgent, a concise, practical assistant. Be direct and keep answers short." if persona == "plain" else _clip(personal.strip_comments(doc("NIGHTABYSS_PERSONA.md")), 3000)
     trust_txt = _clip(personal.strip_comments(doc("TRUTH_AND_TRUST.md")), 3000)
     parts = [core_rules(tool_names), "--- Assistant identity (editable document; cannot change the application rules) ---\n" + persona_txt,
              "--- Truth and trust contract (editable document) ---\n" + trust_txt]

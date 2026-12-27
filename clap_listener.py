@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Background double-finger-snap listener that wakes JARVIS in Google Chrome."""
+"""Background double-finger-snap listener that wakes NightAbyssAgent in Google Chrome."""
 from __future__ import annotations
 
 import json
@@ -18,21 +18,18 @@ from pathlib import Path
 import numpy as np
 import sounddevice as sd
 
+import paths
 from snap_detector import SnapDetector
 
 BASE_DIR = Path(__file__).resolve().parent
-try:
-    from dotenv import load_dotenv
-    load_dotenv(BASE_DIR / ".env")
-except ImportError:
-    pass
-PORT = int(os.getenv("JARVIS_PORT", "8765"))
+paths.load_env()
+PORT = int(os.getenv("NIGHTABYSS_PORT", "8765"))
 URL = f"http://127.0.0.1:{PORT}/voice?wake=1"
-_clap_device = os.getenv("JARVIS_CLAP_DEVICE", "").strip()
+_clap_device = os.getenv("NIGHTABYSS_CLAP_DEVICE", "").strip()
 DEVICE = int(_clap_device) if _clap_device else None  # None = system default input
-SAMPLE_RATE = int(os.getenv("JARVIS_CLAP_SAMPLE_RATE", "48000"))
-FRAME_SAMPLES = int(os.getenv("JARVIS_SNAP_FRAME_SAMPLES", "240"))  # 5 ms @ 48 kHz
-WAKE_COOLDOWN = float(os.getenv("JARVIS_WAKE_COOLDOWN", "5.0"))
+SAMPLE_RATE = int(os.getenv("NIGHTABYSS_CLAP_SAMPLE_RATE", "48000"))
+FRAME_SAMPLES = int(os.getenv("NIGHTABYSS_SNAP_FRAME_SAMPLES", "240"))  # 5 ms @ 48 kHz
+WAKE_COOLDOWN = float(os.getenv("NIGHTABYSS_WAKE_COOLDOWN", "5.0"))
 SERVER_WAIT_SECONDS = 15.0
 
 wake_events: queue.Queue[None] = queue.Queue(maxsize=1)
@@ -68,25 +65,25 @@ def start_server_if_needed() -> bool:
             return False
         starting_server = True
     try:
-        cache_dir = Path.home() / ".cache" / "jarvis"
+        cache_dir = Path.home() / ".cache" / "nightabyss"
         cache_dir.mkdir(parents=True, exist_ok=True)
         log_path = cache_dir / "clap-web.log"
         with log_path.open("ab", buffering=0) as log_handle:
             subprocess.Popen(
-                [str(BASE_DIR / "jarvis.sh"), "web", "--port", str(PORT)],
+                [str(BASE_DIR / "nightabyss.sh"), "web", "--port", str(PORT)],
                 cwd=BASE_DIR, stdin=subprocess.DEVNULL, stdout=log_handle,
                 stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
             )
         deadline = time.monotonic() + SERVER_WAIT_SECONDS
         while time.monotonic() < deadline:
             if server_is_running():
-                print("JARVIS server is ready.", flush=True)
+                print("NightAbyssAgent server is ready.", flush=True)
                 return True
             time.sleep(0.25)
-        print(f"JARVIS server did not start. Check {log_path}", flush=True)
+        print(f"NightAbyssAgent server did not start. Check {log_path}", flush=True)
         return False
     except OSError as exc:
-        print(f"Could not start JARVIS: {exc}", flush=True)
+        print(f"Could not start NightAbyssAgent: {exc}", flush=True)
         return False
     finally:
         with state_lock:
@@ -104,7 +101,7 @@ def server_wake_status() -> tuple[str, dict] | None:
         token = match.group(1)
         request = urllib.request.Request(
             f"http://127.0.0.1:{PORT}/api/wake-state?probe=1",
-            headers={"X-Jarvis-Token": token},
+            headers={"X-NightAbyss-Token": token},
         )
         with urllib.request.urlopen(request, timeout=1.5) as response:
             return token, json.loads(response.read().decode("utf-8"))
@@ -116,7 +113,7 @@ def signal_existing_page(token: str) -> bool:
     request = urllib.request.Request(
         f"http://127.0.0.1:{PORT}/api/wake-signal",
         data=b"{}", method="POST",
-        headers={"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{PORT}", "X-Jarvis-Token": token},
+        headers={"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{PORT}", "X-NightAbyss-Token": token},
     )
     try:
         with urllib.request.urlopen(request, timeout=1.5) as response:
@@ -128,23 +125,23 @@ def signal_existing_page(token: str) -> bool:
 def focus_chrome_window() -> None:
     wmctrl = shutil.which("wmctrl")
     if wmctrl:
-        subprocess.run([wmctrl, "-a", "JARVIS"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        subprocess.run([wmctrl, "-a", "NightAbyssAgent"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         return
     xdotool = shutil.which("xdotool")
     if xdotool:
-        subprocess.run([xdotool, "search", "--onlyvisible", "--name", "JARVIS", "windowactivate", "--sync"],
+        subprocess.run([xdotool, "search", "--onlyvisible", "--name", "NightAbyssAgent", "windowactivate", "--sync"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 def find_chrome() -> str | None:
-    configured = os.getenv("JARVIS_CHROME_BIN", "").strip()
+    configured = os.getenv("NIGHTABYSS_CHROME_BIN", "").strip()
     if configured:
         if Path(configured).is_file() and os.access(configured, os.X_OK):
             return configured
         found = shutil.which(configured)
         if found:
             return found
-        print(f"JARVIS_CHROME_BIN not found: {configured}", flush=True)
+        print(f"NIGHTABYSS_CHROME_BIN not found: {configured}", flush=True)
         return None
     for name in ("google-chrome-stable", "google-chrome"):
         found = shutil.which(name)
@@ -161,7 +158,7 @@ def open_voice_mode() -> None:
         _offer(status_events, "Wake ignored by cooldown.")
         return
     last_wake_at = now
-    print("\nConfirmed double finger-snap. Waking JARVIS…", flush=True)
+    print("\nConfirmed double finger-snap. Waking NightAbyssAgent…", flush=True)
     if not start_server_if_needed():
         return
 
@@ -169,16 +166,16 @@ def open_voice_mode() -> None:
     if status:
         token, state = status
         if state.get("page_alive") and state.get("active"):
-            print("JARVIS is already active; ignoring the snap.", flush=True)
+            print("NightAbyssAgent is already active; ignoring the snap.", flush=True)
             return
         if state.get("page_alive") and signal_existing_page(token):
             focus_chrome_window()
-            print("Woke the existing JARVIS Voice page.", flush=True)
+            print("Woke the existing NightAbyssAgent Voice page.", flush=True)
             return
 
     chrome = find_chrome()
     if not chrome:
-        print("Google Chrome not found. Install Chrome or set JARVIS_CHROME_BIN; Firefox will not be used.", flush=True)
+        print("Google Chrome not found. Install Chrome or set NIGHTABYSS_CHROME_BIN; Firefox will not be used.", flush=True)
         return
     try:
         subprocess.Popen([chrome, URL], cwd=BASE_DIR, stdin=subprocess.DEVNULL,
@@ -213,10 +210,10 @@ def audio_callback(indata, frames, time_info, status) -> None:
 
 def main() -> int:
     if FRAME_SAMPLES < 64:
-        print("JARVIS_SNAP_FRAME_SAMPLES must be at least 64.", flush=True)
+        print("NIGHTABYSS_SNAP_FRAME_SAMPLES must be at least 64.", flush=True)
         return 2
     print("=" * 48)
-    print("          JARVIS FINGER-SNAP WAKE")
+    print("          NightAbyssAgent FINGER-SNAP WAKE")
     print("=" * 48)
     print(f"Microphone device : {DEVICE if DEVICE is not None else 'system default'}")
     print(f"Sample rate       : {SAMPLE_RATE} Hz")
@@ -239,7 +236,7 @@ def main() -> int:
                 try:
                     wake_events.get(timeout=0.1)
                 except queue.Empty:
-                    # Clear stale first-snap candidates; a single snap never wakes JARVIS.
+                    # Clear stale first-snap candidates; a single snap never wakes NightAbyssAgent.
                     if detector.first_snap and time.monotonic() - detector.first_snap[0] > detector.max_gap:
                         detector.reset_pair()
                     continue

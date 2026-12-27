@@ -1,4 +1,4 @@
-"""Conservative double-finger-snap detector for JARVIS wake.
+"""Conservative double-finger-snap detector for NightAbyssAgent wake.
 
 A wake requires two sharp, broadband impulses with similar acoustic features in
 an intentionally short cadence window. Sustained sounds, ordinary speech energy,
@@ -38,16 +38,16 @@ class SnapDetector:
         verbose: bool | None = None,
     ) -> None:
         self.sample_rate = int(sample_rate)
-        self.min_peak = float(min_peak if min_peak is not None else os.getenv("JARVIS_SNAP_MIN_PEAK", "0.32"))
-        self.min_rms = float(min_rms if min_rms is not None else os.getenv("JARVIS_SNAP_MIN_RMS", "0.035"))
-        self.min_crest = float(min_crest if min_crest is not None else os.getenv("JARVIS_SNAP_MIN_CREST", "3.2"))
-        self.min_high_ratio = float(min_high_ratio if min_high_ratio is not None else os.getenv("JARVIS_SNAP_MIN_HIGH_RATIO", "0.32"))
+        self.min_peak = float(min_peak if min_peak is not None else os.getenv("NIGHTABYSS_SNAP_MIN_PEAK", "0.32"))
+        self.min_rms = float(min_rms if min_rms is not None else os.getenv("NIGHTABYSS_SNAP_MIN_RMS", "0.035"))
+        self.min_crest = float(min_crest if min_crest is not None else os.getenv("NIGHTABYSS_SNAP_MIN_CREST", "3.2"))
+        self.min_high_ratio = float(min_high_ratio if min_high_ratio is not None else os.getenv("NIGHTABYSS_SNAP_MIN_HIGH_RATIO", "0.32"))
         self.min_snr = float(min_snr)
         self.min_gap = float(min_gap)
         self.max_gap = float(max_gap)
         self.refractory = float(refractory)
         self.cooldown = float(cooldown)
-        self.verbose = (os.getenv("JARVIS_SNAP_VERBOSE", "0") == "1") if verbose is None else bool(verbose)
+        self.verbose = (os.getenv("NIGHTABYSS_SNAP_VERBOSE", "0") == "1") if verbose is None else bool(verbose)
         self.noise_rms = 0.006
         self.last_candidate_at = float("-inf")
         self.first_snap: tuple[float, SnapFeatures] | None = None

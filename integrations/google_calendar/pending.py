@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-PENDING_PATH = Path.home() / ".config" / "jarvis" / "calendar" / "pending-write.json"
+PENDING_PATH = Path.home() / ".config" / "nightabyss" / "calendar" / "pending-write.json"
 PENDING_TTL_SECONDS = 600
 
 _YES = {"yes", "yes please"}
@@ -72,7 +72,7 @@ def get_for_confirmation(answer: str) -> dict[str, Any]:
             raise ValueError("Pending Calendar write file is unsafe; prepare the action again.")
         record = json.loads(PENDING_PATH.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise ValueError("There is no pending Calendar write. Ask JARVIS to prepare the event again.") from exc
+        raise ValueError("There is no pending Calendar write. Ask NightAbyssAgent to prepare the event again.") from exc
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError("Pending Calendar write is unreadable. Prepare the action again.") from exc
     if float(record.get("expires_at") or 0) < time.time():

@@ -1,0 +1,24 @@
+[Unit]
+Description=NightAbyssAgent double-finger-snap wake listener
+After=pipewire.service pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=simple
+# Adjust these two paths if you cloned the project somewhere else.
+WorkingDirectory=%h/NightAbyssAgent
+# Set NIGHTABYSS_PORT or NIGHTABYSS_CLAP_DEVICE in .env, or uncomment overrides here.
+# Environment=NIGHTABYSS_CLAP_DEVICE=0
+Environment=NIGHTABYSS_CLAP_SAMPLE_RATE=48000
+Environment=NIGHTABYSS_SNAP_FRAME_SAMPLES=240
+Environment=NIGHTABYSS_SNAP_MIN_PEAK=0.32
+Environment=NIGHTABYSS_SNAP_MIN_RMS=0.035
+Environment=NIGHTABYSS_SNAP_MIN_CREST=3.2
+Environment=NIGHTABYSS_SNAP_MIN_HIGH_RATIO=0.32
+Environment=NIGHTABYSS_WAKE_COOLDOWN=5.0
+Environment=NIGHTABYSS_SNAP_VERBOSE=0
+ExecStart=%h/NightAbyssAgent/.venv/bin/python %h/NightAbyssAgent/clap_listener.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

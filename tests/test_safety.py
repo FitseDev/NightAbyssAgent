@@ -1,4 +1,4 @@
-"""Safety tests for JARVIS. Run:  python -m unittest discover -s tests -v   (or ./jarvis.sh test)
+"""Safety tests for NightAbyssAgent. Run:  python -m unittest discover -s tests -v   (or ./nightabyss.sh test)
 Uses a throwaway HOME and folder; never touches your real data or the network."""
 import json
 import os
@@ -16,10 +16,10 @@ import _isolate  # noqa: E402,F401  (must come first: isolates HOME)
 
 TMP = Path(os.environ["HOME"])  # the throwaway home
 ROOT = TMP / "files"
-os.environ["JARVIS_ROOTS"] = str(ROOT)
+os.environ["NIGHTABYSS_ROOTS"] = str(ROOT)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import jarvis_core as core  # noqa: E402
+import nightabyss_core as core  # noqa: E402
 import files  # noqa: E402
 import web  # noqa: E402
 from google import genai  # noqa: E402
@@ -93,7 +93,7 @@ class PlansAndUndo(unittest.TestCase):
         self.assertTrue(files.apply_plan(pid)["ok"])
         self.assertTrue((ROOT / "Inv" / "b.pdf").exists())
         self.assertFalse((ROOT / "docs" / "a.txt").exists())      # trashed, not deleted
-        self.assertTrue(any((ROOT / ".jarvis-trash").rglob("a.txt")))
+        self.assertTrue(any((ROOT / ".nightabyss-trash").rglob("a.txt")))
         self.assertTrue(files.undo_last()["ok"])
         self.assertTrue((ROOT / "b.pdf").exists() and (ROOT / "docs" / "a.txt").exists())
         self.assertFalse((ROOT / "Inv").exists())
@@ -111,7 +111,7 @@ class Gate(unittest.TestCase):
 
     def test_write_tool_refused_when_writes_off(self):
         self.assertTrue(files.create_file("x.md", "hi").startswith("Refused"))
-        self.assertFalse((ROOT / "jarvis-created" / "x.md").exists())
+        self.assertFalse((ROOT / "nightabyss-created" / "x.md").exists())
 
     def test_write_tool_needs_confirmation(self):
         core.STATE["writes"] = True
@@ -126,7 +126,7 @@ class Gate(unittest.TestCase):
         core.set_hooks(confirm=lambda d: True)
         files.create_file("n.md", "one")
         files.create_file("n.md", "two")
-        self.assertEqual(len(list((ROOT / "jarvis-created").glob("n*.md"))), 2)
+        self.assertEqual(len(list((ROOT / "nightabyss-created").glob("n*.md"))), 2)
         self.assertTrue(files.create_file("../evil.md", "x").startswith("Created"))   # path stripped to basename
         self.assertFalse((TMP / "evil.md").exists())
         self.assertTrue(files.create_file("my_password.md", "x").startswith("Refused"))
@@ -220,7 +220,7 @@ class WebSecurity(unittest.TestCase):
         cls.tok = re.search(r'TOKEN\s*=\s*"([^"]+)"', page).group(1)
 
     def post(self, path, body, token=None, origin="ok", host=None):
-        h = {"Content-Type": "application/json", "X-Jarvis-Token": self.tok if token is None else token}
+        h = {"Content-Type": "application/json", "X-NightAbyss-Token": self.tok if token is None else token}
         if origin == "ok":
             h["Origin"] = f"http://127.0.0.1:{self.port}"
         elif origin:

@@ -1,4 +1,4 @@
-"""Conservative whistle-gesture detector for JARVIS wake.
+"""Conservative whistle-gesture detector for NightAbyssAgent wake.
 
 It does not record or store audio. A wake requires a sustained, loud-enough,
 narrow-band tone in the human-whistle frequency range with a stable pitch.
@@ -43,14 +43,14 @@ class WhistleDetector:
         self.sample_rate = int(sample_rate)
         self.hop_samples = int(hop_samples)
         self.window_samples = int(window_samples)
-        self.min_rms = float(min_rms if min_rms is not None else os.getenv("JARVIS_WHISTLE_MIN_RMS", "0.012"))
-        self.min_frequency = float(min_frequency if min_frequency is not None else os.getenv("JARVIS_WHISTLE_MIN_HZ", "900"))
-        self.max_frequency = float(max_frequency if max_frequency is not None else os.getenv("JARVIS_WHISTLE_MAX_HZ", "3500"))
-        self.min_tonal_ratio = float(min_tonal_ratio if min_tonal_ratio is not None else os.getenv("JARVIS_WHISTLE_TONAL_RATIO", "0.42"))
-        self.min_prominence = float(min_prominence if min_prominence is not None else os.getenv("JARVIS_WHISTLE_PROMINENCE", "8.0"))
-        self.min_band_energy_ratio = float(os.getenv("JARVIS_WHISTLE_BAND_ENERGY_RATIO", "0.55"))
-        sustain = float(sustain_seconds if sustain_seconds is not None else os.getenv("JARVIS_WHISTLE_SUSTAIN", "0.36"))
-        self.cooldown = float(cooldown if cooldown is not None else os.getenv("JARVIS_WHISTLE_COOLDOWN", "4.0"))
+        self.min_rms = float(min_rms if min_rms is not None else os.getenv("NIGHTABYSS_WHISTLE_MIN_RMS", "0.012"))
+        self.min_frequency = float(min_frequency if min_frequency is not None else os.getenv("NIGHTABYSS_WHISTLE_MIN_HZ", "900"))
+        self.max_frequency = float(max_frequency if max_frequency is not None else os.getenv("NIGHTABYSS_WHISTLE_MAX_HZ", "3500"))
+        self.min_tonal_ratio = float(min_tonal_ratio if min_tonal_ratio is not None else os.getenv("NIGHTABYSS_WHISTLE_TONAL_RATIO", "0.42"))
+        self.min_prominence = float(min_prominence if min_prominence is not None else os.getenv("NIGHTABYSS_WHISTLE_PROMINENCE", "8.0"))
+        self.min_band_energy_ratio = float(os.getenv("NIGHTABYSS_WHISTLE_BAND_ENERGY_RATIO", "0.55"))
+        sustain = float(sustain_seconds if sustain_seconds is not None else os.getenv("NIGHTABYSS_WHISTLE_SUSTAIN", "0.36"))
+        self.cooldown = float(cooldown if cooldown is not None else os.getenv("NIGHTABYSS_WHISTLE_COOLDOWN", "4.0"))
         self.release_frames_required = max(1, math.ceil(release_seconds * self.sample_rate / self.hop_samples))
         self.frames_required = max(1, math.ceil(sustain * self.sample_rate / self.hop_samples))
         self.buffer = np.zeros(self.window_samples, dtype=np.float32)

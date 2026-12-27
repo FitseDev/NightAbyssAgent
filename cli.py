@@ -16,7 +16,7 @@ from rich.theme import Theme
 
 import context
 import files
-import jarvis_core as core
+import nightabyss_core as core
 import master
 import memory
 import personal
@@ -37,7 +37,7 @@ HELP = [
     ("/grep <text>", "search inside text files"),
     ("/show <path>", "preview a text file here"),
     ("/open <path>", "open a file with your desktop app"),
-    ("/roots [add|remove <folder>]", "folders JARVIS may use (whole home: /roots add ~ confirm-home)"),
+    ("/roots [add|remove <folder>]", "folders NightAbyssAgent may use (whole home: /roots add ~ confirm-home)"),
     ("/apply <id>  /discard <id>", "approve or drop a proposed file plan"),
     ("/undo", "undo the last applied plan"),
     ("/memory [all]", "list memories (id, category, status, cloud-eligible)"),
@@ -49,7 +49,7 @@ HELP = [
     ("/profile [show|edit|restore|import|path]", "private Markdown documents; import your master context"),
     ("/context  /audit [n]", "what personal context was sent; recent requests, tools, memory changes"),
     ("/history [n]", "show recent past messages"),
-    ("/activity [n]", "what JARVIS did: tool calls, refusals, approvals"),
+    ("/activity [n]", "what NightAbyssAgent did: tool calls, refusals, approvals"),
     ("/usage", "Gemini requests made today"),
     ("/export", "save this conversation as an Obsidian note"),
     ("/brief", "your day at a glance (local, free)"),
@@ -59,7 +59,7 @@ HELP = [
     ("/wipe history|memory|all", "erase saved history and/or memory"),
     ("/writes on|off", "allow changes (default off)"),
     ("/voice on|off", "speak replies"),
-    ("/persona jarvis|plain", "change style (clears context)"),
+    ("/persona nightabyss|plain", "change style (clears context)"),
     ("/clear  /model  /doctor", "reset context, show model, diagnostics"),
     ("/help  /exit", "this list, quit"),
 ]
@@ -80,9 +80,9 @@ def speak(text):
         return
     stop_speaking()
     if engine == "piper":
-        piper = subprocess.Popen(["piper", "--model", os.environ["JARVIS_PIPER_MODEL"], "--output-raw"],
+        piper = subprocess.Popen(["piper", "--model", os.environ["NIGHTABYSS_PIPER_MODEL"], "--output-raw"],
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        play = subprocess.Popen(["aplay", "-q", "-r", os.getenv("JARVIS_PIPER_RATE", "22050"), "-f", "S16_LE", "-t", "raw", "-"],
+        play = subprocess.Popen(["aplay", "-q", "-r", os.getenv("NIGHTABYSS_PIPER_RATE", "22050"), "-f", "S16_LE", "-t", "raw", "-"],
                                 stdin=piper.stdout, stderr=subprocess.DEVNULL)
         piper.stdin.write(clean.encode())
         piper.stdin.close()
@@ -126,7 +126,7 @@ def on_emit(ev):
 def banner(brain):
     hour = datetime.now().hour
     greet = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
-    name = os.getenv("JARVIS_USER", "").strip()
+    name = os.getenv("NIGHTABYSS_USER", "").strip()
     st = Table.grid(padding=(0, 2))
     st.add_row("[dim]model[/]", f"[ice]{brain.model}[/]", "[dim]persona[/]", f"[ice]{core.STATE['persona']}[/]")
     mem = (f"{len(core.memory_list())} memories · context {core.STATE['level']} · capture {'on' if core.STATE['capture'] else 'paused'}") if core.STATE["memory"] else "personalization off"
@@ -141,7 +141,7 @@ def banner(brain):
     body.add_row("")
     body.add_row("[dim]Ask in plain words, or /help for commands. Ctrl+D to leave.[/]")
     console.print()
-    console.print(Panel(body, title=f"[bold {ACC}]J . A . R . V . I . S[/]", subtitle=f"[dim]v{core.VERSION}[/]",
+    console.print(Panel(body, title=f"[bold {ACC}]NightAbyssAgent[/]", subtitle=f"[dim]v{core.VERSION}[/]",
                         border_style="#ff7a1f", box=box.ROUNDED, padding=(1, 2)))
 
 
@@ -324,7 +324,8 @@ def handle_command(text, brain):
     elif cmd == "/writes" and arg in ("on", "off"):
         brain.set_writes(arg == "on")
         console.print(f"[{'bad' if arg == 'on' else 'ok'}]Writes {arg.upper()}.[/]" + ("[dim] Every change still asks first.[/]" if arg == "on" else ""))
-    elif cmd == "/persona" and arg in core.PERSONAS:
+    elif cmd == "/persona" and arg in (*core.PERSONAS, "jarvis"):
+        arg = "nightabyss" if arg == "jarvis" else arg
         brain.set_persona(arg)
         console.print(f"[dim]Persona {arg}. Context cleared.[/]")
     elif cmd == "/voice" and arg in ("on", "off"):
@@ -369,7 +370,7 @@ def handle_command(text, brain):
         rows = memory.list_("all" if arg == "all" else "active")
         for r in rows:
             r["label"] = memory.label(r) if r["state"] == "active" else r["state"]
-        _mem_table(rows) if rows else console.print("[dim]Nothing remembered yet. Tell JARVIS about yourself, or use /remember <fact>.[/]")
+        _mem_table(rows) if rows else console.print("[dim]Nothing remembered yet. Tell NightAbyssAgent about yourself, or use /remember <fact>.[/]")
     elif cmd == "/remember" and arg:
         ok, msg = core.memory_add(arg)
         console.print(f"[{'ok' if ok else 'bad'}]{msg}[/]")
@@ -391,7 +392,7 @@ def handle_command(text, brain):
         _audit(int(arg) if arg.isdigit() else 8)
     elif cmd == "/history":
         for m in core.history_recent(int(arg) if arg.isdigit() else 10):
-            who = "[acc]you[/]" if m["role"] == "user" else "[ok]jarvis[/]"
+            who = "[acc]you[/]" if m["role"] == "user" else "[ok]nightabyss[/]"
             console.print(f"[dim]{m['ts'][:16]}[/] {who} {m['content'][:200].replace('[', chr(92) + '[')}")
     elif cmd == "/wipe" and arg in ("history", "memory", "all"):
         if input(f"  Permanently erase {arg}? Type 'yes' to confirm: ").strip().lower() == "yes":
@@ -404,7 +405,7 @@ def handle_command(text, brain):
         console.print("\n".join(f"[dim]{r.replace('[', chr(92) + '[')}[/]" for r in rows) or "[dim]Nothing yet.[/]")
     elif cmd == "/usage":
         u = core.usage_info()
-        console.print(f"[ice]{u['today']}[/] [dim]requests today (estimate)" + (f" of your {u['limit']} limit" if u["limit"] else "; set JARVIS_DAILY_LIMIT in .env to see a percentage") + "[/]")
+        console.print(f"[ice]{u['today']}[/] [dim]requests today (estimate)" + (f" of your {u['limit']} limit" if u["limit"] else "; set NIGHTABYSS_DAILY_LIMIT in .env to see a percentage") + "[/]")
     elif cmd == "/export":
         r = files.export_conversation()
         console.print(f"[{'ok' if r['ok'] else 'bad'}]{r['message']}[/]")
@@ -514,7 +515,7 @@ def run_cli(brain):
             _status[0] = None
             console.print(f"[bad]{core.describe_error(e)}[/]")
             continue
-        console.print(Panel(reply, title=f"[acc]jarvis[/]", title_align="left", border_style=DIM, box=box.ROUNDED, padding=(0, 1)))
+        console.print(Panel(reply, title=f"[acc]nightabyss[/]", title_align="left", border_style=DIM, box=box.ROUNDED, padding=(0, 1)))
         speak(reply)
         offer_plans()
     try:

@@ -1,14 +1,14 @@
 # Wake triggers: double-clap and whistle
 
-JARVIS can listen in the background for a double finger-snap or a sustained whistle. These listeners are optional and additive: they do not change file permissions, write confirmations or the safety model.
+NightAbyssAgent can listen in the background for a double finger-snap or a sustained whistle. These listeners are optional and additive: they do not change file permissions, write confirmations or the safety model.
 
 ## What they do
 
-- **Double finger-snap** (`clap_listener.py`): two sharp broad-band snaps in a short window wake JARVIS.
-- **Sustained whistle** (`whistle_listener.py`): a steady tone in the whistle range for about half a second wakes JARVIS.
+- **Double finger-snap** (`clap_listener.py`): two sharp broad-band snaps in a short window wake NightAbyssAgent.
+- **Sustained whistle** (`whistle_listener.py`): a steady tone in the whistle range for about half a second wakes NightAbyssAgent.
 - If the voice page is already open and sleeping, the listener wakes that page through the local server.
 - If no browser page is open, the listener starts the web server when needed and opens Google Chrome at `http://127.0.0.1:<port>/voice?wake=1`.
-- The voice page starts hands-free conversation. Say `close`, `close Jarvis`, `sleep`, `go to sleep`, `goodbye` or `shut down` to return to sleep.
+- The voice page starts hands-free conversation. Say `close`, `close NightAbyss`, `sleep`, `go to sleep`, `goodbye` or `shut down` to return to sleep.
 - The listeners do not record or store audio. Only short feature windows are analysed in memory, and the microphone is not opened by the browser while it is asleep.
 
 The wake page uses Google Chrome or Microsoft Edge for speech recognition. Firefox is never launched automatically, and plain Chromium usually lacks Google's speech-recognition keys.
@@ -33,19 +33,19 @@ By default both listeners use the system's default input device. To choose a spe
 Copy the desired input device number into `.env`:
 
 ```dotenv
-JARVIS_CLAP_DEVICE=7        # input device index, or leave unset for the system default
-JARVIS_WHISTLE_DEVICE=7     # optional fallback chain: whistle -> clap -> system default
-JARVIS_PORT=8765            # must match the web server port
+NIGHTABYSS_CLAP_DEVICE=7        # input device index, or leave unset for the system default
+NIGHTABYSS_WHISTLE_DEVICE=7     # optional fallback chain: whistle -> clap -> system default
+NIGHTABYSS_PORT=8765            # must match the web server port
 ```
 
-Both listeners load `.env` from the project folder. `JARVIS_PORT` also controls the port the web server uses when started via `python main.py web` or `jarvis.sh`.
+Both listeners load `.env` from the project folder. `NIGHTABYSS_PORT` also controls the port the web server uses when started via `python main.py web` or `nightabyss.sh`.
 
 ## Manual test
 
-If an older JARVIS server is running on the same port, stop it first so the updated `web.py` is loaded.
+If an older NightAbyssAgent server is running on the same port, stop it first so the updated `web.py` is loaded.
 
 ```bash
-./jarvis.sh web --port 8765 &
+./nightabyss.sh web --port 8765 &
 .venv/bin/python clap_listener.py
 # or
 .venv/bin/python whistle_listener.py
@@ -57,39 +57,39 @@ If Chrome opens but listening does not start on the very first run, allow the mi
 
 ## Start automatically at login (systemd user units)
 
-The bundled units assume the project is cloned at `~/JarvisCloudStarter`. If your path differs, edit `WorkingDirectory` and `ExecStart` in the copied unit.
+The bundled units assume the project is cloned at `~/NightAbyssAgent`. If your path differs, edit `WorkingDirectory` and `ExecStart` in the copied unit.
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp systemd/jarvis-clap.service ~/.config/systemd/user/
-cp systemd/jarvis-whistle.service ~/.config/systemd/user/   # optional
+cp systemd/nightabyss-clap.service ~/.config/systemd/user/
+cp systemd/nightabyss-whistle.service ~/.config/systemd/user/   # optional
 systemctl --user daemon-reload
-systemctl --user enable --now jarvis-clap.service
-systemctl --user enable --now jarvis-whistle.service
+systemctl --user enable --now nightabyss-clap.service
+systemctl --user enable --now nightabyss-whistle.service
 ```
 
 Check status and logs:
 
 ```bash
-systemctl --user status jarvis-clap.service
-journalctl --user -u jarvis-clap.service -f
+systemctl --user status nightabyss-clap.service
+journalctl --user -u nightabyss-clap.service -f
 ```
 
 Stop and disable:
 
 ```bash
-systemctl --user disable --now jarvis-clap.service
-systemctl --user disable --now jarvis-whistle.service
+systemctl --user disable --now nightabyss-clap.service
+systemctl --user disable --now nightabyss-whistle.service
 ```
 
-Tuning variables such as `JARVIS_SNAP_MIN_PEAK`, `JARVIS_WHISTLE_MIN_HZ` and cooldowns are listed in the unit files and in `snap_detector.py` / `whistle_detector.py`. For most rooms the defaults work; lower `JARVIS_SNAP_MIN_RMS` or `JARVIS_WHISTLE_MIN_RMS` only if detection is unreliable, and raise them if ordinary sounds trigger it.
+Tuning variables such as `NIGHTABYSS_SNAP_MIN_PEAK`, `NIGHTABYSS_WHISTLE_MIN_HZ` and cooldowns are listed in the unit files and in `snap_detector.py` / `whistle_detector.py`. For most rooms the defaults work; lower `NIGHTABYSS_SNAP_MIN_RMS` or `NIGHTABYSS_WHISTLE_MIN_RMS` only if detection is unreliable, and raise them if ordinary sounds trigger it.
 
 ## Chrome path
 
 If Chrome is not on `PATH` or has a different binary name:
 
 ```dotenv
-JARVIS_CHROME_BIN=/usr/bin/google-chrome-stable
+NIGHTABYSS_CHROME_BIN=/usr/bin/google-chrome-stable
 ```
 
 The listeners also ship with unit tests:

@@ -1,10 +1,10 @@
-"""Local file tools for JARVIS.
+"""Local file tools for NightAbyssAgent.
 
 Safety model:
-  * the model can only touch folders listed in JARVIS_ROOTS (default ~/JarvisFiles)
+  * the model can only touch folders listed in NIGHTABYSS_ROOTS (default ~/NightAbyssFiles)
   * hidden items and secret-looking files are blocked; no shell, no overwrite, no permanent delete
   * changes are PLANNED by the model but APPLIED only by a human (button / CLI command)
-  * "delete" moves to <root>/.jarvis-trash; every applied batch is journaled and undoable
+  * "delete" moves to <root>/.nightabyss-trash; every applied batch is journaled and undoable
   * show_file previews a file on screen WITHOUT sending its contents to the model
 """
 import json
@@ -17,8 +17,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import jarvis_core as core
-from jarvis_core import STATE, DATA_DIR, log, tool
+import nightabyss_core as core
+from nightabyss_core import STATE, DATA_DIR, log, tool
 
 JOURNAL = DATA_DIR / "undo.json"
 SECRET_HINTS = (".pem", ".key", ".p12", ".kdbx", "id_rsa", "id_ed25519", "secret", "password", "token", "credential")
@@ -31,11 +31,11 @@ _lock = threading.Lock()
 
 
 def roots():
-    raw = os.getenv("JARVIS_ROOTS", "")
+    raw = os.getenv("NIGHTABYSS_ROOTS", "")
     rs = [Path(p).expanduser().resolve() for p in raw.split(":") if p.strip()]
     rs += [Path(p).resolve() for p in core.SETTINGS.get("roots", []) if Path(p).resolve() not in rs]
-    rs = rs or [Path.home().resolve() / "JarvisFiles"]
-    vault = os.getenv("JARVIS_VAULT", "").strip()  # an Obsidian vault is simply another allowed folder
+    rs = rs or [Path.home().resolve() / "NightAbyssFiles"]
+    vault = os.getenv("NIGHTABYSS_VAULT", "").strip()  # an Obsidian vault is simply another allowed folder
     if vault and Path(vault).expanduser().resolve() not in rs:
         rs.append(Path(vault).expanduser().resolve())
     return rs
@@ -45,13 +45,13 @@ BLOCKED_ROOTS = ("/etc", "/usr", "/var", "/boot", "/sys", "/proc", "/dev", "/bin
 
 
 def roots_add(path, allow_home=False):
-    """Human action (terminal only): approve one more folder for JARVIS."""
+    """Human action (terminal only): approve one more folder for NightAbyssAgent."""
     p = Path(str(path)).expanduser().resolve()
     if not p.is_dir():
         return {"ok": False, "message": f"{p} is not a folder."}
     dd = core.DATA_DIR.resolve()
     if p == dd or dd in p.parents:  # a root may CONTAIN the data folder (e.g. your home); safe() still blocks it by path
-        return {"ok": False, "message": "That folder contains JARVIS's private data, so it can never be an allowed folder."}
+        return {"ok": False, "message": "That folder contains NightAbyssAgent's private data, so it can never be an allowed folder."}
     if p == Path("/") or any(p == Path(b) or Path(b) in p.parents for b in BLOCKED_ROOTS):
         return {"ok": False, "message": "That is the filesystem root or a system folder, which is never allowed. Pick a folder in your home."}
     if p == Path.home().resolve() and not allow_home:
@@ -62,7 +62,7 @@ def roots_add(path, allow_home=False):
         return {"ok": False, "message": "Already allowed."}
     core.save_setting("roots", core.SETTINGS.get("roots", []) + [str(p)])
     log("system", f"root added: {p}")
-    return {"ok": True, "message": f"Added {p}. JARVIS can now search, show and (with your approval) reorganize files there."}
+    return {"ok": True, "message": f"Added {p}. NightAbyssAgent can now search, show and (with your approval) reorganize files there."}
 
 
 def roots_remove(path):
@@ -76,7 +76,7 @@ def roots_remove(path):
 
 
 def out_dir():
-    d = roots()[0] / "jarvis-created"
+    d = roots()[0] / "nightabyss-created"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -92,7 +92,7 @@ def safe(path, must_exist=True):
         p = roots()[0] / p
     p = p.resolve()
     if p == core.DATA_DIR.resolve() or core.DATA_DIR.resolve() in p.parents:
-        raise ValueError("JARVIS's private data folder is never available to file tools")
+        raise ValueError("NightAbyssAgent's private data folder is never available to file tools")
     root = _root_of(p)
     if root is None:
         raise ValueError(f"'{path}' is outside your allowed folders ({', '.join(str(r) for r in roots())}). "
@@ -131,7 +131,7 @@ def _fmt(p):
     return f"{p} | {st.st_size / 1024:.0f} KB | {datetime.fromtimestamp(st.st_mtime):%Y-%m-%d}"
 
 
-# JARVIS_PREVIEW_AUTO_POPUP_V1
+# NIGHTABYSS_PREVIEW_AUTO_POPUP_V1
 
 def _preview_entry(p, entry_type=None, line=None, snippet=None):
     """Small structured metadata for the local Voice preview; never reads file contents."""
@@ -373,7 +373,7 @@ def propose_file_ops(operations_json: str) -> str:
                 s = safe(o["src"])
                 if op == "trash":
                     root = _root_of(s)
-                    d = root / ".jarvis-trash" / time.strftime("%Y%m%d-%H%M%S") / s.relative_to(root)
+                    d = root / ".nightabyss-trash" / time.strftime("%Y%m%d-%H%M%S") / s.relative_to(root)
                 else:
                     d = safe(o["dst"], must_exist=False)
                     if d.exists():
@@ -466,23 +466,23 @@ def export_conversation(limit=300):
     msgs = core.history_recent(limit)
     if not msgs:
         return {"ok": False, "message": "No conversation to export yet."}
-    vault = os.getenv("JARVIS_VAULT", "").strip()
-    d = Path(vault).expanduser() / "JARVIS" / "Conversations" if vault else out_dir()
+    vault = os.getenv("NIGHTABYSS_VAULT", "").strip()
+    d = Path(vault).expanduser() / "NightAbyssAgent" / "Conversations" if vault else out_dir()
     d.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d %H%M")
-    path, i = d / f"JARVIS conversation {stamp}.md", 1
+    path, i = d / f"NightAbyssAgent conversation {stamp}.md", 1
     while path.exists():
-        path, i = d / f"JARVIS conversation {stamp}-{i}.md", i + 1
-    lines = ["---", "tags: [jarvis, conversation]", f"date: {datetime.now():%Y-%m-%d}", "---", "", f"# JARVIS conversation {stamp}", ""]
+        path, i = d / f"NightAbyssAgent conversation {stamp}-{i}.md", i + 1
+    lines = ["---", "tags: [nightabyss, conversation]", f"date: {datetime.now():%Y-%m-%d}", "---", "", f"# NightAbyssAgent conversation {stamp}", ""]
     facts = core.memory_list()
     if facts:
-        lines += ["## What JARVIS remembers", *[f"- {f}" for _, _, f in facts], ""]
+        lines += ["## What NightAbyssAgent remembers", *[f"- {f}" for _, _, f in facts], ""]
     day = None
     for m in msgs:
         if m["ts"][:10] != day:
             day = m["ts"][:10]
             lines += [f"## {day}", ""]
-        lines += [f"**{'You' if m['role'] == 'user' else 'JARVIS'}** ({m['ts'][11:16]} UTC): {m['content']}", ""]
+        lines += [f"**{'You' if m['role'] == 'user' else 'NightAbyssAgent'}** ({m['ts'][11:16]} UTC): {m['content']}", ""]
     path.write_text("\n".join(lines))
     log("system", f"exported conversation to {path}")
     return {"ok": True, "message": f"Saved {path}", "path": str(path)}
@@ -519,7 +519,7 @@ def daily_brief() -> str:
     u = core.usage_info()
     out.append(f"\n## Usage\n- Requests today: {u['today']}" + (f" of {u['limit']}" if u["limit"] else ""))
     result = "\n".join(out)
-    _emit_preview_event("report", "JARVIS Daily Brief.md", text=result)
+    _emit_preview_event("report", "NightAbyssAgent Daily Brief.md", text=result)
     return result
 
 # register with the shared tool list; replace the old home-only listing tool

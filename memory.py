@@ -422,7 +422,7 @@ def import_records(data, apply=False):
     """Validate an export. Imported records are always marked imported/unreviewed; secrets, instruction-like text,
     duplicates and previously deleted items are skipped (and listed in the preview)."""
     if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("records"), list):
-        return {"ok": False, "error": "Not a JARVIS memory export (expected schema 1 with a records list)."}
+        return {"ok": False, "error": "Not a NightAbyssAgent memory export (expected schema 1 with a records list)."}
     results, added = [], 0
     for rec in data["records"][:1000]:
         c = " ".join(str(rec.get("content", "")).split()) if isinstance(rec, dict) else ""

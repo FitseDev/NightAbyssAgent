@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _isolate  # noqa: E402,F401
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import jarvis_core as core  # noqa: E402
+import nightabyss_core as core  # noqa: E402
 import memory  # noqa: E402
 
 _isolate.assert_isolated(core)
@@ -35,9 +35,9 @@ CORPUS = [
     ("course_asm", "project_state", "Assembly Course", "Assembly course covers x86 registers, stack frames and the call stack"),
     ("course_db", "project_state", "Database Course", "Database course project needs an ER diagram and normalized tables to third normal form"),
     ("goal_sec", "goal", "", "Long-term goal is a junior penetration testing role"),
-    ("goal_jarvis", "goal", "", "Wants a private JARVIS assistant with voice and local file control"),
-    ("jarvis_mem", "project_decision", "JARVIS", "JARVIS memory must be editable, deletable, and never sent to the cloud when sensitive"),
-    ("jarvis_ui", "project_decision", "JARVIS", "JARVIS interface uses an amber on dark theme with voice and text modes"),
+    ("goal_nightabyss", "goal", "", "Wants a private NightAbyssAgent assistant with voice and local file control"),
+    ("nightabyss_mem", "project_decision", "NightAbyssAgent", "NightAbyssAgent memory must be editable, deletable, and never sent to the cloud when sensitive"),
+    ("nightabyss_ui", "project_decision", "NightAbyssAgent", "NightAbyssAgent interface uses an amber on dark theme with voice and text modes"),
     ("resume", "user_fact", "", "Resume lists internship experience in web development and security"),
     ("hardware", "environment", "", "Uses a 144 Hz laptop display and a USB microphone for voice input"),
     ("git", "preference", "", "Commits in small steps with descriptive messages and avoids force pushes"),
@@ -60,8 +60,8 @@ QUERIES = [
     ("help me revise stack frames for the assembly course", {"course_asm"}),
     ("what must the database course project include", {"course_db"}),
     ("what should I learn next for my career goal in penetration testing", {"goal_sec"}),
-    ("what should JARVIS memory do with sensitive items", {"jarvis_mem"}),
-    ("what colour theme does the JARVIS interface use", {"jarvis_ui"}),
+    ("what should NightAbyssAgent memory do with sensitive items", {"nightabyss_mem"}),
+    ("what colour theme does the NightAbyssAgent interface use", {"nightabyss_ui"}),
     ("how do I write good commit messages", {"git"}),
     # unrelated: nothing personal should be selected
     ("What is the capital of Australia?", set()),
@@ -76,7 +76,7 @@ QUERIES = [
 
 
 def run():
-    core.rebind(Path(tempfile.mkdtemp(prefix="jarvis-eval-")) / "data")
+    core.rebind(Path(tempfile.mkdtemp(prefix="nightabyss-eval-")) / "data")
     ids = {}
     for key, cat, proj, text in CORPUS:
         ids[key] = memory.add(text, category=cat, project=proj)["id"]

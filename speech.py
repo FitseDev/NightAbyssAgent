@@ -15,7 +15,7 @@ def espeak_args():
 
 def pick_tts(need_player=True):
     """piper if configured (CLI also needs aplay), else espeak-ng, else None."""
-    if os.getenv("JARVIS_PIPER_MODEL") and shutil.which("piper") and (shutil.which("aplay") or not need_player):
+    if os.getenv("NIGHTABYSS_PIPER_MODEL") and shutil.which("piper") and (shutil.which("aplay") or not need_player):
         return "piper"
     return "espeak-ng" if shutil.which("espeak-ng") else None
 
@@ -100,7 +100,7 @@ def synth_wav(text):
         if engine == "piper":
             with tempfile.TemporaryDirectory() as d:
                 out = os.path.join(d, "out.wav")
-                subprocess.run(["piper", "--model", os.environ["JARVIS_PIPER_MODEL"], "--output_file", out],
+                subprocess.run(["piper", "--model", os.environ["NIGHTABYSS_PIPER_MODEL"], "--output_file", out],
                                input=clean.encode(), capture_output=True, timeout=30, check=True)
                 with open(out, "rb") as f:
                     return f.read()

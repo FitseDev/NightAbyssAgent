@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.A.R.V.I.S.</title>
+<title>NightAbyssAgent</title>
 <style>
 :root{color-scheme:dark;--bg:#050a10;--panel:rgba(9,21,32,.82);--line:rgba(255,126,35,.22);--hot:rgba(255,142,51,.68);--acc:#ff9d43;--acc2:#ff741c;--ice:#ffe8d2;--muted:#ac7e5e;--bad:#ff6684;--ok:#6affc0;--mono:ui-monospace,Consolas,monospace;--o:0}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -34,7 +34,7 @@ h1{font-size:13px;letter-spacing:.22em;margin:0}.sub{font:9px var(--mono);letter
 /* text page */
 #log{flex:1;overflow-y:auto;padding:14px;min-height:0}
 .msg{margin:0 0 12px;white-space:pre-wrap;word-wrap:break-word;max-width:85%}.msg b{display:block;font:9px var(--mono);letter-spacing:.16em;color:var(--muted)}
-.msg.you{margin-left:auto;text-align:right}.msg.jarvis b{color:var(--acc)}.msg.error{color:var(--bad)}.msg.note{color:var(--muted);font-size:13px}
+.msg.you{margin-left:auto;text-align:right}.msg.nightabyss b{color:var(--acc)}.msg.error{color:var(--bad)}.msg.note{color:var(--muted);font-size:13px}
 form{display:flex;gap:8px;margin-top:10px}
 input[type=text]{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ice);padding:11px 14px;border-radius:12px;font:inherit}
 button,select{background:var(--panel);color:var(--ice);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}button:hover{border-color:var(--hot)}
@@ -48,8 +48,8 @@ button,select{background:var(--panel);color:var(--ice);border:1px solid var(--li
 .ph{font:10px var(--mono);letter-spacing:.12em;color:var(--muted);margin-bottom:6px}.tl{margin:0 0 6px}.tl.you{color:var(--muted)}
 dialog{background:#0a1620;color:var(--ice);border:1px solid var(--acc2);border-radius:14px;max-width:520px}dialog::backdrop{background:#000a}dialog code{color:var(--acc);word-break:break-all}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
-</style><style id="jarvis-ui-upgrade">
-/* JARVIS UI Upgrade — additive styles only; existing controls and APIs remain intact. */
+</style><style id="nightabyss-ui-upgrade">
+/* NightAbyssAgent UI Upgrade — additive styles only; existing controls and APIs remain intact. */
 :root {
   color-scheme: dark;
   --bg: #060b12;
@@ -173,8 +173,8 @@ button:active { transform: translateY(1px); }
   background: linear-gradient(135deg, rgba(255, 157, 67, .12), rgba(24, 35, 46, .78));
 }
 .msg.you b { color: var(--acc) !important; }
-.msg.jarvis { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
-.msg.jarvis b { color: var(--ok) !important; }
+.msg.nightabyss { border-left: 2px solid rgba(114, 242, 192, .55) !important; }
+.msg.nightabyss b { color: var(--ok) !important; }
 .msg.error { border-color: rgba(255, 115, 139, .38) !important; color: #ffc3ce; }
 .msg.note { max-width: 100% !important; background: rgba(4, 11, 18, .52); font-size: 12px; }
 #form {
@@ -319,7 +319,7 @@ footer button { min-height: 40px; padding: 9px 13px !important; border-radius: 1
 }
 
 </style>
-<style id="jarvis-minimal">
+<style id="nightabyss-minimal">
 :root{--line:rgba(255,255,255,.09);--muted:#7d8794;--ice:#e7edf5}
 body{background:var(--bg)!important;font:14px/1.6 Inter,system-ui,sans-serif!important}
 body::before{display:none!important}
@@ -341,8 +341,8 @@ header .tabs button:hover,header .tabs .nav-link:hover{background:#11161d!import
 .msg b{font:9px var(--mono)!important;letter-spacing:.16em!important;color:var(--muted)!important;margin-bottom:3px!important}
 .msg.you{margin-left:0!important;text-align:left!important;color:#9aa5b3!important}
 .msg.you b{color:#5d6774!important}
-.msg.jarvis{border:0!important;border-bottom:1px solid var(--line)!important}
-.msg.jarvis b{color:var(--acc)!important}
+.msg.nightabyss{border:0!important;border-bottom:1px solid var(--line)!important}
+.msg.nightabyss b{color:var(--acc)!important}
 .msg.note{border:0!important;padding-bottom:0!important;font-size:12px!important;color:#5f6b7a!important}
 .msg.error{color:var(--bad)!important}
 #form{display:flex;gap:4px;margin:0 clamp(16px,7vw,120px) 10px!important;padding:4px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#0c1117!important}
@@ -384,7 +384,7 @@ dialog{border:1px solid #242c36;border-radius:10px;background:#0c1117}
 }
 </style>
 </head><body>
-<header><div class="mark">J.</div><div><h1>J.A.R.V.I.S.</h1><div class="sub">LOCAL NEURAL INTERFACE</div></div>
+<header><div class="mark">N.</div><div><h1>NightAbyssAgent</h1><div class="sub">LOCAL NEURAL INTERFACE</div></div>
 <nav class="tabs app-nav" aria-label="Main navigation"><button id="tv" type="button">VOICE</button><button id="tt" class="on" type="button">TEXT</button><a class="nav-link" href="/personal">PERSONAL</a></nav>
 <span class="badge" id="model">…</span><span class="badge" id="writes">writes off</span><span class="badge" id="usage"></span></header>
 <div id="pages">
@@ -406,20 +406,20 @@ dialog{border:1px solid #242c36;border-radius:10px;background:#0c1117}
   </div></details>
 </div>
 <div class="dock l min" id="dt"><button class="chip" id="dtc">TRANSCRIPT <span id="dtn">0</span></button><div class="dbody" id="dtb"></div></div>
-<div class="dock r min" id="dp"><button class="chip" id="dpc">PREVIEW <span id="dpn">0</span></button><div class="dbody" id="dpb"><div class="ph">Files and photos JARVIS shows appear here.</div></div></div>
+<div class="dock r min" id="dp"><button class="chip" id="dpc">PREVIEW <span id="dpn">0</span></button><div class="dbody" id="dpb"><div class="ph">Files and photos NightAbyssAgent shows appear here.</div></div></div>
 <dialog id="set"><div class="ph">SETTINGS (saved locally; your API key is never stored here)</div>
  <label>Daily request limit <input type="number" id="s_lim" min="0"></label><br><label>Voice speed (80-320) <input type="number" id="s_spd" min="80" max="320"></label><br>
  <label>Voice name (espeak, e.g. en-gb) <input type="text" id="s_voc" maxlength="20"></label>
  <div class="row"><button id="s_x">Close</button><button id="s_ok">Save</button></div></dialog>
 <dialog id="dlg"><div id="dlgtext"></div><div class="row"><button id="deny">Deny</button><button id="allow">Allow</button></div></dialog>
 <script>
-const TOKEN="__TOKEN__",$=id=>document.getElementById(id),H={"Content-Type":"application/json","X-Jarvis-Token":TOKEN};
+const TOKEN="__TOKEN__",$=id=>document.getElementById(id),H={"Content-Type":"application/json","X-NightAbyss-Token":TOKEN};
 const post=(p,b)=>fetch(p,{method:"POST",headers:H,body:JSON.stringify(b)});
 const QUIET_MS=1300, SPEECH_RMS=0.02;                      // tune turn-taking here
 let busy=false,speaking=false,mode="text",caps={},rec=null,ptt=false,recording=null,curAudio=null,tok=0,vizT=null;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function add(kind,text){const d=document.createElement("div");d.className="msg "+kind;
- if(kind=="you"||kind=="jarvis"){const b=document.createElement("b");b.textContent=kind.toUpperCase();d.appendChild(b)}
+ if(kind=="you"||kind=="nightabyss"){const b=document.createElement("b");b.textContent=kind.toUpperCase();d.appendChild(b)}
  d.appendChild(document.createTextNode(text));$("log").appendChild(d);$("log").scrollTop=1e9;mirror(kind,text);}
 function setState(){}
 function cap(){}
@@ -454,14 +454,14 @@ async function send(text){text=(text||"").trim();if(!text||busy)return;
    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(l)handle(JSON.parse(l))}}
  }catch(e){add("error","Connection problem: "+e)}finally{busy=false;status("");$("send").disabled=false;if(!speaking)setState("idle");fetch("/api/state",{headers:H}).then(r=>r.json()).then(render).catch(()=>{})}}
 function handle(ev){if(ev.type=="notify"){status(ev.text)}
- else if(ev.type=="reply"){add("jarvis",ev.text);cap(ev.text);speak(ev.text)}
+ else if(ev.type=="reply"){add("nightabyss",ev.text);cap(ev.text);speak(ev.text)}
  else if(ev.type=="error"){add("error",ev.text);cap(ev.text)}
  else if(ev.type=="confirm")ask(ev);else if(ev.type=="preview")showPreview(ev);else if(ev.type=="plan")showPlan(ev);}
 function ask(ev){stopVoice();$("dlgtext").replaceChildren(document.createTextNode("Allow this action? "),Object.assign(document.createElement("code"),{textContent:ev.text}));
  const d=$("dlg");d.showModal();const fin=a=>{d.close();post("/api/confirm",{id:ev.id,allow:a})};$("allow").onclick=()=>fin(true);$("deny").onclick=()=>fin(false);d.oncancel=()=>fin(false);}
 // ---- docks: transcript + preview (minimize to chips) ----
 let tn=0,pn=0;$("dtc").onclick=()=>$("dt").classList.toggle("min");$("dpc").onclick=()=>$("dp").classList.toggle("min");
-function mirror(kind,text){if(kind!="you"&&kind!="jarvis")return;const d=document.createElement("div");d.className="tl "+kind;d.textContent=(kind=="you"?"YOU  ":"JARVIS  ")+text;$("dtb").appendChild(d);$("dtb").scrollTop=1e9;$("dtn").textContent=++tn;}
+function mirror(kind,text){if(kind!="you"&&kind!="nightabyss")return;const d=document.createElement("div");d.className="tl "+kind;d.textContent=(kind=="you"?"YOU  ":"NightAbyssAgent  ")+text;$("dtb").appendChild(d);$("dtb").scrollTop=1e9;$("dtn").textContent=++tn;}
 function md(t){const d=document.createElement("div");let code=null;
  for(const ln of t.split("\n")){if(ln.startsWith("```")){if(code){d.appendChild(code);code=null}else code=document.createElement("pre");continue}
   if(code){code.textContent+=ln+"\n";continue}
@@ -516,7 +516,7 @@ async function mic(){
  recording={stop:()=>mr.state!="inactive"&&mr.stop()};ptt=true;setState("listening");status("Listening… stops when you pause");$("mic2").classList.add("on");
  mr.onstop=async()=>{clearInterval(t);stream.getTracks().forEach(x=>x.stop());ac.close();stopViz();micDone();
   if(!heard){status("Didn't hear anything.");return}status("Transcribing… (audio goes to Gemini)");setState("thinking");
-  try{const r=await fetch("/api/stt",{method:"POST",headers:{"Content-Type":"audio/wav","X-Jarvis-Token":TOKEN},body:await toWav(new Blob(chunks,{type:mr.mimeType}))});
+  try{const r=await fetch("/api/stt",{method:"POST",headers:{"Content-Type":"audio/wav","X-NightAbyss-Token":TOKEN},body:await toWav(new Blob(chunks,{type:mr.mimeType}))});
    const j=await r.json();status("");if(!r.ok)return add("error",j.error||"Transcription failed.");if(j.text)send(j.text);else{status("Didn't catch that.");setState("idle")}}
   catch(e){status("");add("error","Transcription failed: "+e)}};mr.start();}
 // ---- navigation: swipe / tabs / keys / voice ----
@@ -540,7 +540,7 @@ $("doctor").onclick=async()=>{add("note","Running diagnostics…");const r=await
 (async()=>{render(await(await fetch("/api/state",{headers:H})).json());
  if(!caps.tts)add("note","No local voice engine: sudo pacman -S espeak-ng (needed for spoken replies).");
  try{const old=await(await fetch("/api/history",{headers:H})).json();
-  if(old.length){add("note","— earlier conversation —");old.forEach(m=>add(m.role=="user"?"you":"jarvis",m.content));add("note","— resumed: "+caps.memory.facts+" remembered facts —")}}catch{}
+  if(old.length){add("note","— earlier conversation —");old.forEach(m=>add(m.role=="user"?"you":"nightabyss",m.content));add("note","— resumed: "+caps.memory.facts+" remembered facts —")}}catch{}
  add("note","Ready. Writes are off.");})();
 let tx0=null;addEventListener("touchstart",e=>tx0=e.touches[0].clientX,{passive:true});addEventListener("touchend",e=>{if(tx0!==null&&e.changedTouches[0].clientX-tx0>90)go("voice");tx0=null});
 </script>

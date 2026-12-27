@@ -3,11 +3,11 @@
 .env.*
 !.env.example
 
-# Private JARVIS data (normally stored outside the repo in ~/.local/share/jarvis)
+# Private NightAbyssAgent data (normally stored outside the repo in ~/.local/share/nightabyss)
 personal/
 backups/
 *.sqlite3
-*.jarvis-export.json
+*.nightabyss-export.json
 MASTER_CONTEXT*
 settings.json
 undo.json
@@ -19,9 +19,10 @@ __pycache__/
 *.py[cod]
 *.log
 
-# Development backups and old snapshots
+# Development backups and old snapshots (legacy JARVIS dirs kept ignored too)
 *.backup-*
 *.before-*
+.nightabyss-*/
 .jarvis-*/
 .ui-upgrade-backup-*/
 *.bak
